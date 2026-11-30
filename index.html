@@ -234,10 +234,11 @@ transition:width .18s ease,background .18s ease;
 width:18px;background:linear-gradient(90deg,var(--gold),var(--gold-light));
 }
 
-/* NAVIGATION */
+/* NAVIGATION CATÉGORIES UNIQUEMENT EN HAUT */
 .navigation-bar-container{
+position:sticky;top:76px;z-index:4500;
 width:100%;padding:9px 12px;display:flex;gap:10px;
-align-items:center;background:rgba(11,14,19,.96);
+align-items:center;background:rgba(11,14,19,.98);
 border-bottom:1px solid rgba(212,175,55,.25);
 overflow-x:auto;-webkit-overflow-scrolling:touch;
 }
@@ -280,45 +281,11 @@ border-bottom:2px solid var(--gold);padding-bottom:6px;
 font-family:inherit;
 color:#64748b;font-weight:500;font-size:10px;
 }
-
-/* SECTIONS PAR CATÉGORIE */
-.category-sections-wrapper{
-width:96%;max-width:1800px;margin:12px auto;
-display:flex;flex-direction:column;gap:12px;
-}
-.category-section-card{
-background:#fff;border-radius:12px;padding:12px;
-box-shadow:0 4px 14px rgba(0,0,0,.12);
-border:1px solid #e2e8f0;
-}
-.category-section-head{
-display:flex;align-items:center;justify-content:space-between;
-gap:8px;flex-wrap:wrap;margin-bottom:10px;
-padding-bottom:6px;border-bottom:2px solid var(--gold);
-}
-.category-section-title{
-font-size:13px;font-weight:700;color:#050505;
-}
-.category-section-btn{
-border:1px solid var(--gold);background:#131921;color:var(--gold);
-font-size:10px;font-weight:700;padding:4px 11px;border-radius:14px;
-cursor:pointer;transition:background .12s ease,color .12s ease;
-}
-.category-section-btn:hover{
-background:var(--gold);color:#000;
-}
-.category-four-grid{
-display:grid;grid-template-columns:repeat(2,1fr);gap:10px;
-}
-@media(min-width:768px){
-.category-four-grid{grid-template-columns:repeat(4,1fr);gap:12px}
-}
-.category-load-footer{
-width:96%;max-width:1800px;margin:8px auto 12px;
-display:flex;flex-direction:column;align-items:center;gap:8px;
-}
-.category-sentinel-text{
-color:#cbd5e1;font-size:10.5px;text-align:center;
+.active-filter-pill{
+display:inline-flex;align-items:center;gap:6px;
+background:#fef3c7;color:#78350f;border:1px solid #f59e0b;
+padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;
+cursor:pointer;
 }
 
 /* OFFRES FLASH */
@@ -336,8 +303,7 @@ background:var(--gold);border-radius:8px;
 /* CARTES */
 .products{
 width:100%;margin:0 auto;padding:8px;background:#fff;
-border-radius:10px;
-display:grid;grid-template-columns:repeat(2,1fr);
+border-radius:10px;display:grid;grid-template-columns:repeat(2,1fr);
 gap:10px;align-items:stretch;
 }
 @media(min-width:600px){
@@ -347,7 +313,7 @@ gap:10px;align-items:stretch;
 .products{grid-template-columns:repeat(4,1fr);gap:16px;padding:16px}
 }
 @media(min-width:1200px){
-.products{grid-template-columns:repeat(6,1fr);gap:18px}
+.products{grid-template-columns:repeat(7,1fr);gap:14px}
 }
 
 .card{
@@ -491,11 +457,14 @@ background:#cbd5e1;
 }
 .flash-variant-dot.active{background:var(--gold)}
 
-/* BOUTON VOIR PLUS CATALOGUE */
+/* BOUTON VOIR PLUS CATALOGUE (LOTS DE 14) */
 .load-more-container{
-width:100%;display:flex;justify-content:center;
-padding:14px 10px 6px;background:#fff;
+width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;
+padding:14px 10px 8px;background:#fff;
 border-radius:0 0 10px 10px;
+}
+.load-more-info{
+font-size:10px;color:#64748b;font-weight:500;
 }
 .btn-load-more{
 padding:9px 22px;border:1px solid var(--gold);
@@ -503,9 +472,10 @@ border-radius:22px;background:linear-gradient(135deg,#131921,#1d2633);
 color:var(--gold);font-size:11.5px;font-weight:700;
 cursor:pointer;transition:transform .12s ease,background .12s ease;
 }
-.btn-load-more:hover{
+.btn-load-more:hover:not(:disabled){
 background:var(--gold);color:#000;transform:translateY(-1px);
 }
+.btn-load-more:disabled{opacity:.65;cursor:not-allowed}
 
 /* PANNEAU ROULANT SPONSORISÉ */
 .sponsored-section{
@@ -688,7 +658,7 @@ placeholder="Rechercher des produits...">
 <div class="banner-dots-bar" id="bannerDots"></div>
 </section>
 
-<!-- NAVIGATION -->
+<!-- NAVIGATION CATÉGORIES EN HAUT UNIQUEMENT -->
 <div class="navigation-bar-container">
 <a href="metiers.html" class="btn-metiers-special">
 <span data-i18n="allTrades">🛠️ Métiers</span>
@@ -705,31 +675,25 @@ placeholder="Rechercher des produits...">
 <div class="amazon-carousel" id="carouselPromos"></div>
 </section>
 
-<!-- CATALOGUE -->
+<!-- CATALOGUE (LOTS DE 14 + BOUTON VOIR PLUS) -->
 <section class="amazon-section" style="background:transparent;box-shadow:none;padding:0">
 <div class="amazon-section-title" style="background:#fff;padding:10px 12px;border-radius:10px 10px 0 0;margin-bottom:0">
-<span data-i18n="fullCatalog">📦 Catalogue &amp; Catégories</span>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+<span data-i18n="fullCatalog">📦 Catalogue</span>
+<span id="activeCategoryBadge"></span>
+</div>
+<small id="catalogCountInfo"></small>
 </div>
 <main class="products" id="products"></main>
 <div class="load-more-container" id="loadMoreContainer" style="display:none">
+<div class="load-more-info" id="loadMoreInfo"></div>
 <button type="button" class="btn-load-more" id="btnLoadMoreCatalog">
-Voir plus
+Voir plus (+14)
 </button>
 </div>
 </section>
 
-<!-- SECTIONS PAR CATÉGORIE -->
-<div id="categorySectionsContainer" class="category-sections-wrapper"></div>
-<div id="categoryLoadFooter" class="category-load-footer" style="display:none">
-<div id="categoryScrollSentinel" class="category-sentinel-text">
-Défilez vers le bas pour afficher les catégories suivantes...
-</div>
-<button type="button" class="btn-load-more" id="btnLoadMoreCategories">
-Afficher plus de catégories
-</button>
-</div>
-
-<!-- SPONSORISÉS -->
+<!-- SPONSORISÉS DÉROULANTS -->
 <section class="amazon-section sponsored-section">
 <div class="amazon-section-title">
 <span data-i18n="sponsoredTitle">⭐ Produits sponsorisés</span>
@@ -868,16 +832,13 @@ installBanner.style.display="flex";
 },1000);
 }
 
-/* CACHE LÉGER ET CHARGEMENT SOBRE EN BANDE PASSANTE */
-const MAX_CACHED_PRODUCTS = 12;
-const INITIAL_FETCH_LIMIT = 12;
-const EXTRA_FETCH_STEP = 10;
-const CATALOG_PAGE_SIZE = 12;
-const CATEGORIES_PER_GROUP = 4;
-const ITEMS_PER_CATEGORY = 4;
-const CATEGORY_QUERY_LIMIT = 4;
+/* CACHE LÉGER ET CHARGEMENT PAR LOTS DE 14 */
+const BATCH_SIZE = 14;
+const MAX_CACHED_PRODUCTS = 14;
+const INITIAL_FETCH_LIMIT = 14;
+const EXTRA_FETCH_STEP = 14;
+const CATEGORY_QUERY_LIMIT = 14;
 
-/* LISTE COMPLÈTE DES CATÉGORIES CJDROPSHIPPING (EXISTANTES CONSERVÉES + COMPLÉMENTS) */
 const DEFAULT_CATEGORIES = [
 "Habits Femme","Robes & Jupes","Hauts & Blouses","Jeans & Pantalons Femme",
 "Manteaux & Vestes Femme","Lingerie & Shapewear","Maillots de Bain & Plage",
@@ -930,6 +891,14 @@ const DEFAULT_CATEGORIES = [
 "Équipements Commerce & Emballage","Impression à la Demande (POD) & Cadeaux"
 ];
 
+function normalizeCatName(cat){
+return String(cat||"").trim().toLowerCase();
+}
+
+function getProductCategoryName(product){
+return String(product?.categorie||product?.category||"").trim();
+}
+
 function safeLocalJSON(key,fallback){
 try{
 const raw=localStorage.getItem(key);
@@ -939,6 +908,28 @@ return parsed ?? fallback;
 }catch(error){
 return fallback;
 }
+}
+
+function getVariantList(product){
+const raw=product?.variantes;
+if(!raw)return [];
+
+let list=[];
+if(Array.isArray(raw)){
+list=raw;
+}else if(typeof raw==="object"){
+list=Object.values(raw);
+}
+
+return list.map(item=>{
+if(typeof item==="string")return item;
+if(!item||typeof item!=="object")return "";
+return item.image||item.imageUrl||item.photo||item.img||item.url||item.src||"";
+}).filter(url=>typeof url==="string"&&url.trim()!=="");
+}
+
+function getProductImage(product){
+return product.image||product.imageUrl||product.photo||product.img||"";
 }
 
 function compactProductForCache(product){
@@ -996,11 +987,12 @@ cachedBannersData=[];
 let currentFetchLimit = INITIAL_FETCH_LIMIT;
 let hasMoreInFirebase = true;
 let isFetchingMore = false;
-let catalogVisibleCount = CATALOG_PAGE_SIZE;
+let catalogVisibleCount = BATCH_SIZE;
 
-let visibleCategoryGroups = 1;
-const fetchedCategories = new Set();
-const loadingCategories = new Set();
+/* ÉTAT INDÉPENDANT PAR CATÉGORIE (évite tout mélange entre catégories) */
+const categoryVisibleCounts = new Map();
+const categoryFetchedLimits = new Map();
+const categoryExhausted = new Set();
 
 let currentCat="";
 let announcementDataCache=null;
@@ -1040,7 +1032,7 @@ name:"Français",currency:"FCFA",rate:1,
 searchPlaceholder:"Rechercher des produits...",
 navAccount:"Compte",allTrades:"🛠️ Métiers",
 loadingArticles:"Chargement des articles...",
-emptyCategory:"Aucun article trouvé.",
+emptyCategory:"Aucun article trouvé dans cette catégorie.",
 officialAnnouncement:"⚡ Annonce Officielle",
 welcomeText:"Bienvenue sur DAKPROÉLITE, votre plateforme internationale de référence !",
 promoPanelTitle:"Panneau Publicitaire",
@@ -1058,22 +1050,17 @@ becomeSeller:"🛍️ Vendeur",
 installAppTitle:"Installer DAKPROÉLITE",
 installAppDesc:"Accédez plus rapidement à la marketplace depuis votre écran d'accueil.",
 installAppBtn:"Installer",
-seeMore:"Voir plus",
+seeMore:"Voir plus (+14)",
 loadingMore:"Chargement...",
 pauseBtn:"⏸ Arrêter",
-playBtn:"▶ Défiler",
-filterCat:"Filtrer",
-loadingCat:"Chargement de la catégorie...",
-noCatProducts:"Aucun article disponible dans cette catégorie.",
-moreCategoriesBtn:"Afficher plus de catégories",
-scrollForMoreCats:"Défilez vers le bas pour afficher les catégories suivantes..."
+playBtn:"▶ Défiler"
 },
 en:{
 name:"English",currency:"USD",rate:1/600,
 searchPlaceholder:"Search products...",
 navAccount:"Account",allTrades:"🛠️ Trades",
 loadingArticles:"Loading items...",
-emptyCategory:"No items found.",
+emptyCategory:"No items found in this category.",
 officialAnnouncement:"⚡ Official Announcement",
 welcomeText:"Welcome to DAKPROÉLITE!",
 promoPanelTitle:"Ad Banner",
@@ -1090,22 +1077,17 @@ becomeSeller:"🛍️ Become Seller",
 installAppTitle:"Install DAKPROÉLITE",
 installAppDesc:"Access the marketplace from your home screen.",
 installAppBtn:"Install",
-seeMore:"See more",
+seeMore:"See more (+14)",
 loadingMore:"Loading...",
 pauseBtn:"⏸ Stop",
-playBtn:"▶ Play",
-filterCat:"Filter",
-loadingCat:"Loading category...",
-noCatProducts:"No items in this category yet.",
-moreCategoriesBtn:"Show more categories",
-scrollForMoreCats:"Scroll down to reveal more categories..."
+playBtn:"▶ Play"
 },
 es:{
 name:"Español",currency:"EUR",rate:1/655.957,
 searchPlaceholder:"Buscar productos...",
 navAccount:"Cuenta",allTrades:"🛠️ Oficios",
 loadingArticles:"Cargando artículos...",
-emptyCategory:"No se encontraron artículos.",
+emptyCategory:"No se encontraron artículos en esta categoría.",
 officialAnnouncement:"⚡ Anuncio Oficial",
 welcomeText:"¡Bienvenido a DAKPROÉLITE!",
 promoPanelTitle:"Panel Publicitario",
@@ -1122,21 +1104,16 @@ becomeSeller:"🛍️ Vendedor",
 installAppTitle:"Instalar DAKPROÉLITE",
 installAppDesc:"Accede rápidamente al mercado.",
 installAppBtn:"Instalar",
-seeMore:"Ver más",
+seeMore:"Ver más (+14)",
 loadingMore:"Cargando...",
 pauseBtn:"⏸ Parar",
-playBtn:"▶ Seguir",
-filterCat:"Filtrar",
-loadingCat:"Cargando categoría...",
-noCatProducts:"No hay artículos en esta categoría.",
-moreCategoriesBtn:"Mostrar más categorías",
-scrollForMoreCats:"Desplázate hacia abajo para ver más categorías..."
+playBtn:"▶ Seguir"
 },
 zh:{
 name:"中文",currency:"CNY",rate:1/85,
 searchPlaceholder:"搜索产品...",navAccount:"账户",
 allTrades:"🛠️ 行业",loadingArticles:"正在加载商品...",
-emptyCategory:"暂无商品。",officialAnnouncement:"⚡ 官方公告",
+emptyCategory:"该分类暂无商品。",officialAnnouncement:"⚡ 官方公告",
 welcomeText:"欢迎来到 DAKPROÉLITE！",
 promoPanelTitle:"广告横幅",
 sponsoredTitle:"⭐ 赞助商品",flashOffers:"🔥 限时特惠",
@@ -1150,21 +1127,16 @@ becomeSeller:"🛍️ 成为卖家",
 installAppTitle:"安装 DAKPROÉLITE",
 installAppDesc:"从主屏幕快速访问市场。",
 installAppBtn:"安装",
-seeMore:"查看更多",
+seeMore:"查看更多 (+14)",
 loadingMore:"加载中...",
 pauseBtn:"⏸ 停止",
-playBtn:"▶ 播放",
-filterCat:"筛选",
-loadingCat:"加载分类中...",
-noCatProducts:"该分类暂无商品。",
-moreCategoriesBtn:"显示更多分类",
-scrollForMoreCats:"向下滚动以加载更多分类..."
+playBtn:"▶ 播放"
 },
 bn:{
 name:"বাংলা",currency:"BDT",rate:1/5,
 searchPlaceholder:"অনুসন্ধান...",navAccount:"অ্যাকাউন্ট",
 allTrades:"🛠️ পেশা",loadingArticles:"লোড হচ্ছে...",
-emptyCategory:"কোনো আইটেম পাওয়া যায়নি।",
+emptyCategory:"এই বিভাগে কোনো আইটেম পাওয়া যায়নি।",
 officialAnnouncement:"⚡ অফিসিয়াল ঘোষণা",
 welcomeText:"DAKPROÉLITE-এ স্বাগতম!",
 promoPanelTitle:"বিজ্ঞাপন প্যানেল",
@@ -1179,21 +1151,17 @@ ambassadorProgram:"অ্যাম্বাসেডর",becomeSeller:"🛍️ �
 installAppTitle:"DAKPROÉLITE ইনস্টল করুন",
 installAppDesc:"দ্রুত মার্কেটপ্লেসে প্রবেশ করুন।",
 installAppBtn:"ইনস্টল",
-seeMore:"আরও দেখুন",
+seeMore:"আরও দেখুন (+14)",
 loadingMore:"লোড হচ্ছে...",
 pauseBtn:"⏸ থামুন",
-playBtn:"▶ চালু",
-filterCat:"ফিল্টার",
-loadingCat:"ক্যাটাগরি লোড হচ্ছে...",
-noCatProducts:"এই ক্যাটাগরিতে কোনো পণ্য নেই।",
-moreCategoriesBtn:"আরও ক্যাটাগরি দেখুন",
-scrollForMoreCats:"আরও ক্যাটাগরি দেখতে নিচে স্ক্রল করুন..."
+playBtn:"▶ চালু"
 },
 yo:{
 name:"Yorùbá",currency:"NGN",rate:1.2,
 searchPlaceholder:"Wa awọn ọja...",navAccount:"Àsántì",
 allTrades:"🛠️ Iṣẹ",loadingArticles:"N ṣe agbega...",
-emptyCategory:"Ko si ọja.",officialAnnouncement:"⚡ Ikede Oṣiṣẹ",
+emptyCategory:"Ko si ọja ninu ẹka yii.",
+officialAnnouncement:"⚡ Ikede Oṣiṣẹ",
 welcomeText:"Kaabọ si DAKPROÉLITE!",
 promoPanelTitle:"Pánẹ́lì Ìpolówó",
 sponsoredTitle:"⭐ Àwọn ọjà onígbọ̀wọ́",
@@ -1208,21 +1176,16 @@ becomeSeller:"🛍️ Di Olutaja",
 installAppTitle:"Fi DAKPROÉLITE sori ẹrọ",
 installAppDesc:"Wọle si ọja ni iyara.",
 installAppBtn:"Fi sori ẹrọ",
-seeMore:"Wo diẹ sii",
+seeMore:"Wo diẹ sii (+14)",
 loadingMore:"N ṣe agbega...",
 pauseBtn:"⏸ Dúró",
-playBtn:"▶ Bẹ̀rẹ̀",
-filterCat:"Ṣàlẹ̀",
-loadingCat:"N gbe ẹka wọle...",
-noCatProducts:"Ko si nkan ninu ẹka yii.",
-moreCategoriesBtn:"Fi awọn ẹka diẹ sii han",
-scrollForMoreCats:"Yi lọ si isalẹ lati ri awọn ẹka diẹ sii..."
+playBtn:"▶ Bẹ̀rẹ̀"
 },
 fon:{
 name:"Fɔ̀ngbè",currency:"FCFA",rate:1,
 searchPlaceholder:"Ba nǔ...",navAccount:"Akɔntá",
 allTrades:"🛠️ Azɔ̌",loadingArticles:"E ɖò nǔ lɛ ɖè wɛ...",
-emptyCategory:"Nǔ ɖebǔ mɛ ǎ.",
+emptyCategory:"Nǔ ɖebǔ mɛ ǎ ɖò akpá élɔ́ jí.",
 officialAnnouncement:"⚡ Gbeɖéɖé",
 welcomeText:"Wɛkɛ ɖò DAKPROÉLITE!",
 promoPanelTitle:"Wema Gbɛ̀tɔ́ Gbɛ́",
@@ -1238,15 +1201,10 @@ becomeSeller:"🛍️ Zɔ̌watɔ́",
 installAppTitle:"Tɛ́n DAKPROÉLITE ɖó",
 installAppDesc:"Kpɔ́n nǔ lɛ wě wě ɖò kɔ̀ tɔn mɛ.",
 installAppBtn:"Tɛ́n ɖó",
-seeMore:"Kpɔ́n hú mɔ̌",
+seeMore:"Kpɔ́n hú mɔ̌ (+14)",
 loadingMore:"E ɖò nǔ lɛ ɖè wɛ...",
 pauseBtn:"⏸ Nɔte",
-playBtn:"▶ Yì",
-filterCat:"Sɔ́",
-loadingCat:"E ɖò akpá ɔ́ ɖè wɛ...",
-noCatProducts:"Nǔ ɖebǔ ɖò akpá ɔ́ mɛ ǎ.",
-moreCategoriesBtn:"XLɛ́ akpá gègě",
-scrollForMoreCats:"Yì dò ɖò akpá ɖevo lɛ jí..."
+playBtn:"▶ Yì"
 }
 };
 
@@ -1290,7 +1248,6 @@ return obj["description_"+lang]||obj.description||obj.texte||obj.text||"";
 return obj[field+"_"+lang]||obj[field]||obj.nom||obj.title||obj.name||"";
 }
 
-/* DATES & TRI DU PLUS RÉCENT AU PLUS ANCIEN */
 function parseDateValue(val){
 if(val===null||val===undefined||val==="")return null;
 
@@ -1392,21 +1349,6 @@ const key=el.getAttribute("data-i18n");
 if(translations[lang][key])el.textContent=translations[lang][key];
 });
 
-const moreBtn=document.getElementById("btnLoadMoreCatalog");
-if(moreBtn&&translations[lang].seeMore && !isFetchingMore){
-moreBtn.textContent=translations[lang].seeMore;
-}
-
-const moreCatsBtn=document.getElementById("btnLoadMoreCategories");
-if(moreCatsBtn&&translations[lang].moreCategoriesBtn){
-moreCatsBtn.textContent=translations[lang].moreCategoriesBtn;
-}
-
-const sentinelText=document.getElementById("categoryScrollSentinel");
-if(sentinelText&&translations[lang].scrollForMoreCats){
-sentinelText.textContent=translations[lang].scrollForMoreCats;
-}
-
 updateBannerToggleBtn();
 
 const search=document.getElementById("searchBar");
@@ -1424,7 +1366,6 @@ renderBannerSlides(cachedBannersData);
 if(window.allProductsData.length){
 filterProducts();
 renderCarousels(window.allProductsData);
-renderCategorySections();
 }
 }
 
@@ -1444,28 +1385,39 @@ document.getElementById("langMenu")?.classList.remove("show");
 });
 });
 
-/* LISTE COMPLÈTE DES CATÉGORIES */
+/* CATÉGORIES : celles qui ont des produits en tête, les autres suivent sans se mélanger */
 function getAllCategoriesList(){
-const loadedCats=window.allProductsData
-.map(p=>p.categorie||p.category)
-.filter(Boolean);
+const countsByKey=new Map();
+const labelByKey=new Map();
+
+for(const p of window.allProductsData){
+const rawCat=getProductCategoryName(p);
+if(!rawCat)continue;
+const key=normalizeCatName(rawCat);
+countsByKey.set(key,(countsByKey.get(key)||0)+1);
+if(!labelByKey.has(key))labelByKey.set(key,rawCat);
+}
+
+const populatedCats=Array.from(countsByKey.entries())
+.filter(([,cnt])=>cnt>0)
+.sort((a,b)=>b[1]-a[1])
+.map(([key])=>labelByKey.get(key));
 
 const combined=[];
 const seen=new Set();
 
-for(const cat of [...DEFAULT_CATEGORIES,...loadedCats]){
-const trimmed=String(cat).trim();
+for(const cat of [...populatedCats,...DEFAULT_CATEGORIES]){
+const trimmed=String(cat||"").trim();
 if(!trimmed)continue;
-const key=trimmed.toLowerCase();
+const key=normalizeCatName(trimmed);
 if(!seen.has(key)){
 seen.add(key);
-combined.push(trimmed);
+combined.push(labelByKey.get(key)||trimmed);
 }
 }
 return combined;
 }
 
-/* FUSION SÉCURISÉE DES PRODUITS DANS LE STORE */
 function mergeProducts(newItems){
 if(!Array.isArray(newItems)||!newItems.length)return;
 const byId=new Map();
@@ -1482,40 +1434,57 @@ window.allProductsData=sortProductsNewestFirst(Array.from(byId.values()));
 saveCompactProductsCache(window.allProductsData);
 }
 
-/* CHARGEMENT CIBLÉ D'UNE CATÉGORIE UNIQUEMENT AU CLIC */
-async function loadSingleCategory(catName,limit=CATEGORY_QUERY_LIMIT){
+/* CHARGEMENT CIBLÉ D'UNE CATÉGORIE PAR LOTS DE 14 */
+async function loadCategoryBatch(catName,desiredLimit=CATEGORY_QUERY_LIMIT){
 const cleanName=String(catName||"").trim();
 if(!cleanName||!initFirebaseApp()||!db)return [];
-const key=cleanName.toLowerCase();
-if(fetchedCategories.has(key)||loadingCategories.has(key)){
-return window.allProductsData.filter(p=>String(p.categorie||p.category||"").trim().toLowerCase()===key);
+const key=normalizeCatName(cleanName);
+
+const prevLimit=categoryFetchedLimits.get(key)||0;
+if(categoryExhausted.has(key) && desiredLimit<=prevLimit){
+return window.allProductsData.filter(p=>normalizeCatName(getProductCategoryName(p))===key);
 }
 
-loadingCategories.add(key);
+const fetchLimit=Math.max(desiredLimit,prevLimit+BATCH_SIZE);
+isFetchingMore=true;
+updateLoadMoreButton(getFilteredProducts().length);
+
 try{
-const snap1=await db.ref("publications").orderByChild("categorie").equalTo(cleanName).limitToLast(limit).once("value").catch(()=>null);
-const items=[];
-if(snap1 && snap1.exists() && snap1.val() && typeof snap1.val()==="object"){
-for(const [k,val] of Object.entries(snap1.val())){
-if(val && typeof val==="object" && val.actif!==false){
-items.push({...val,id:val.id||k});
-}
-}
-}
+const snap=await db
+.ref("publications")
+.orderByChild("categorie")
+.equalTo(cleanName)
+.limitToLast(fetchLimit)
+.once("value");
 
-fetchedCategories.add(key);
+const rawVal=snap.val();
+const entries=rawVal&&typeof rawVal==="object"?Object.entries(rawVal):[];
+if(entries.length<fetchLimit){
+categoryExhausted.add(key);
+}
+categoryFetchedLimits.set(key,Math.max(prevLimit,entries.length));
+
+const items=entries
+.map(([k,val])=>{
+if(!val||typeof val!=="object"||val.actif===false)return null;
+return {...val,id:val.id||k,categorie:val.categorie||val.category||cleanName};
+})
+.filter(Boolean);
+
 if(items.length){
 mergeProducts(items);
-filterProducts();
-renderCategorySections();
 }
 return items;
+}catch(err){
+console.warn("Repli chargement catégorie :",err);
+return [];
 }finally{
-loadingCategories.delete(key);
+isFetchingMore=false;
+buildCategories();
+filterProducts();
 }
 }
 
-/* CATÉGORIES */
 function clearCategoryTimers(){
 categoryRevealTimers.forEach(t=>clearTimeout(t));
 categoryRevealTimers=[];
@@ -1527,7 +1496,7 @@ if(!menu)return;
 
 const categories=getAllCategoriesList();
 
-if(currentCat && !categories.some(c=>c.toLowerCase()===currentCat.toLowerCase())){
+if(currentCat && !categories.some(c=>normalizeCatName(c)===normalizeCatName(currentCat))){
 currentCat="";
 }
 
@@ -1536,7 +1505,7 @@ const existingButtons=[...menu.querySelectorAll(".cat-btn")];
 
 if(nextKey===renderedCategoryKey && existingButtons.length===categories.length){
 existingButtons.forEach(btn=>{
-btn.classList.toggle("active",(btn.dataset.category||"")===currentCat);
+btn.classList.toggle("active",normalizeCatName(btn.dataset.category||"")===normalizeCatName(currentCat));
 });
 return;
 }
@@ -1545,7 +1514,7 @@ clearCategoryTimers();
 renderedCategoryKey=nextKey;
 
 menu.innerHTML=categories.map(category=>{
-const isActive=category===currentCat?"active":"";
+const isActive=normalizeCatName(category)===normalizeCatName(currentCat)?"active":"";
 return `<button type="button" class="cat-btn ${isActive}" data-category="${escapeHTML(category)}">
 ${getCategoryIcon(category)} ${escapeHTML(category)}
 </button>`;
@@ -1554,48 +1523,75 @@ ${getCategoryIcon(category)} ${escapeHTML(category)}
 const buttons=[...menu.querySelectorAll(".cat-btn")];
 buttons.forEach((button,idx)=>{
 button.addEventListener("click",async()=>{
-const clickedCat=button.dataset.category||"";
-currentCat=currentCat===clickedCat?"":clickedCat;
-catalogVisibleCount=CATALOG_PAGE_SIZE;
-buttons.forEach(b=>b.classList.toggle("active",(b.dataset.category||"")===currentCat));
+const clickedCat=(button.dataset.category||"").trim();
+const clickedKey=normalizeCatName(clickedCat);
+
+if(normalizeCatName(currentCat)===clickedKey){
+currentCat="";
+catalogVisibleCount=BATCH_SIZE;
+}else{
+currentCat=clickedCat;
+if(!categoryVisibleCounts.has(clickedKey)){
+categoryVisibleCounts.set(clickedKey,BATCH_SIZE);
+}
+}
+
+buttons.forEach(b=>b.classList.toggle("active",normalizeCatName(b.dataset.category||"")===normalizeCatName(currentCat)));
 filterProducts();
-renderCategorySections();
 
 if(currentCat){
-const existing=window.allProductsData.filter(p=>String(p.categorie||p.category||"").trim().toLowerCase()===currentCat.toLowerCase());
-if(existing.length<ITEMS_PER_CATEGORY){
-await loadSingleCategory(currentCat,CATEGORY_QUERY_LIMIT);
+const existing=window.allProductsData.filter(p=>normalizeCatName(getProductCategoryName(p))===clickedKey);
+const needed=categoryVisibleCounts.get(clickedKey)||BATCH_SIZE;
+if(existing.length<needed && !categoryExhausted.has(clickedKey)){
+await loadCategoryBatch(currentCat,needed);
 }
 }
 });
 
 const timer=setTimeout(()=>{
 button.classList.add("cat-visible");
-},idx*120);
+},idx*90);
 categoryRevealTimers.push(timer);
 });
 }
 
-/* RECHERCHE ET FILTRES */
+function getActiveVisibleLimit(){
+if(currentCat){
+return categoryVisibleCounts.get(normalizeCatName(currentCat))||BATCH_SIZE;
+}
+return catalogVisibleCount;
+}
+
+function setActiveVisibleLimit(nextLimit){
+if(currentCat){
+categoryVisibleCounts.set(normalizeCatName(currentCat),nextLimit);
+}else{
+catalogVisibleCount=nextLimit;
+}
+}
+
 document.getElementById("searchBar")?.addEventListener("input",()=>{
-catalogVisibleCount=CATALOG_PAGE_SIZE;
+catalogVisibleCount=BATCH_SIZE;
+if(currentCat){
+categoryVisibleCounts.set(normalizeCatName(currentCat),BATCH_SIZE);
+}
 filterProducts();
-renderCategorySections();
 });
 
 function getFilteredProducts(){
 const search=(document.getElementById("searchBar")?.value||"").toLowerCase().trim();
+const activeCatKey=normalizeCatName(currentCat);
 
 const filtered=window.allProductsData.filter(product=>{
 const name=String(product.nom||product.title||product.name||"").toLowerCase();
 const description=String(product.description||"").toLowerCase();
-const category=String(product.categorie||product.category||"").toLowerCase();
-const productCategory=product.categorie||product.category||"";
+const rawCategory=getProductCategoryName(product);
+const categoryLower=rawCategory.toLowerCase();
 
 const matchesSearch=!search||
-name.includes(search)||description.includes(search)||category.includes(search);
+name.includes(search)||description.includes(search)||categoryLower.includes(search);
 
-const matchesCategory=!currentCat||productCategory.toLowerCase()===currentCat.toLowerCase();
+const matchesCategory=!activeCatKey||normalizeCatName(rawCategory)===activeCatKey;
 return matchesSearch&&matchesCategory;
 });
 
@@ -1606,150 +1602,7 @@ function filterProducts(){
 renderProducts(getFilteredProducts());
 }
 
-/* SECTIONS PAR CATÉGORIE (ZERO REQUÊTE AUTOMATIQUE EN BOUCLE) */
-function renderCategorySections(){
-const wrapper=document.getElementById("categorySectionsContainer");
-const footerBox=document.getElementById("categoryLoadFooter");
-const sentinel=document.getElementById("categoryScrollSentinel");
-const moreCatsBtn=document.getElementById("btnLoadMoreCategories");
-if(!wrapper)return;
-
-const allCats=getAllCategoriesList();
-const targetCats=currentCat
-?allCats.filter(c=>c.toLowerCase()===currentCat.toLowerCase())
-:allCats;
-
-const totalGroups=Math.max(1,Math.ceil(targetCats.length/CATEGORIES_PER_GROUP));
-const groupsToShow=currentCat?totalGroups:Math.min(visibleCategoryGroups,totalGroups);
-const visibleCats=targetCats.slice(0,groupsToShow*CATEGORIES_PER_GROUP);
-
-if(!visibleCats.length){
-wrapper.innerHTML="";
-if(footerBox)footerBox.style.display="none";
-return;
-}
-
-const t=translations[currentLang]||translations.fr;
-const search=(document.getElementById("searchBar")?.value||"").toLowerCase().trim();
-
-wrapper.innerHTML=visibleCats.map(catName=>{
-const lower=catName.toLowerCase();
-const items=sortProductsNewestFirst(
-window.allProductsData.filter(p=>{
-const pCat=String(p.categorie||p.category||"").trim().toLowerCase();
-if(pCat!==lower)return false;
-if(!search)return true;
-const name=String(p.nom||p.title||p.name||"").toLowerCase();
-const desc=String(p.description||"").toLowerCase();
-return name.includes(search)||desc.includes(search)||pCat.includes(search);
-})
-).slice(0,ITEMS_PER_CATEGORY);
-
-const isLoading=loadingCategories.has(lower);
-const isFetched=fetchedCategories.has(lower);
-
-if(!items.length && !isLoading && isFetched && !currentCat && !search){
-return "";
-}
-
-const cardsHTML=items.length
-?items.map(item=>generateCardHTML(item)).join("")
-:`<div class="empty-message">${escapeHTML(isLoading?t.loadingCat:t.noCatProducts)}</div>`;
-
-return `
-<section class="category-section-card" data-cat-section="${escapeHTML(catName)}">
-<div class="category-section-head">
-<h2 class="category-section-title">${getCategoryIcon(catName)} ${escapeHTML(catName)}</h2>
-<button type="button" class="category-section-btn" data-filter-cat="${escapeHTML(catName)}">
-${escapeHTML(t.filterCat)}
-</button>
-</div>
-<div class="category-four-grid">
-${cardsHTML}
-</div>
-</section>`;
-}).join("");
-
-wrapper.querySelectorAll(".category-section-btn").forEach(btn=>{
-btn.addEventListener("click",async()=>{
-const selected=btn.dataset.filterCat||"";
-currentCat=currentCat===selected?"":selected;
-catalogVisibleCount=CATALOG_PAGE_SIZE;
-document.querySelectorAll("#catMenu .cat-btn").forEach(b=>{
-b.classList.toggle("active",(b.dataset.category||"")===currentCat);
-});
-filterProducts();
-renderCategorySections();
-window.scrollTo({top:0,behavior:"smooth"});
-if(currentCat){
-await loadSingleCategory(currentCat,CATEGORY_QUERY_LIMIT);
-}
-});
-});
-
-const hasMoreGroups=!currentCat && visibleCats.length<targetCats.length;
-if(footerBox){
-footerBox.style.display=hasMoreGroups?"flex":"none";
-}
-if(sentinel){
-sentinel.textContent=t.scrollForMoreCats||"Défilez vers le bas pour afficher les catégories suivantes...";
-}
-if(moreCatsBtn){
-moreCatsBtn.textContent=t.moreCategoriesBtn||"Afficher plus de catégories";
-}
-}
-
-function revealNextCategoryGroup(){
-const allCats=getAllCategoriesList();
-const totalGroups=Math.max(1,Math.ceil(allCats.length/CATEGORIES_PER_GROUP));
-if(!currentCat && visibleCategoryGroups<totalGroups){
-visibleCategoryGroups+=1;
-renderCategorySections();
-}
-}
-
-document.getElementById("btnLoadMoreCategories")?.addEventListener("click",()=>{
-revealNextCategoryGroup();
-});
-
-function setupCategoryScrollObserver(){
-const sentinel=document.getElementById("categoryScrollSentinel");
-if(!sentinel||typeof IntersectionObserver==="undefined")return;
-
-const observer=new IntersectionObserver(entries=>{
-entries.forEach(entry=>{
-if(entry.isIntersecting && !currentCat){
-revealNextCategoryGroup();
-}
-});
-},{rootMargin:"180px"});
-
-observer.observe(sentinel);
-}
-
-/* VARIANTES : CHAMP FIREBASE variantes */
-function getVariantList(product){
-const raw=product?.variantes;
-if(!raw)return [];
-
-let list=[];
-if(Array.isArray(raw)){
-list=raw;
-}else if(typeof raw==="object"){
-list=Object.values(raw);
-}
-
-return list.map(item=>{
-if(typeof item==="string")return item;
-if(!item||typeof item!=="object")return "";
-return item.image||item.imageUrl||item.photo||item.img||item.url||item.src||"";
-}).filter(url=>typeof url==="string"&&url.trim()!=="");
-}
-
-function getProductImage(product){
-return product.image||product.imageUrl||product.photo||product.img||"";
-}
-
+/* VARIANTES */
 function getFlashSlides(product){
 const mainImg=getProductImage(product);
 const variants=getVariantList(product);
@@ -1844,7 +1697,6 @@ ${oldPrice}
 `;
 }
 
-/* SYNCHRONISATION DE LA VARIANTE ACTIVE SUR UNE CARTE FLASH */
 function applyFlashVariantIndex(card,slides,index){
 if(!card||!Array.isArray(slides)||!slides.length)return;
 const safeIndex=((index%slides.length)+slides.length)%slides.length;
@@ -1866,7 +1718,6 @@ dot.classList.toggle("active",i===safeIndex);
 });
 }
 
-/* OFFRES FLASH */
 function startFlashVariantRotation(){
 if(flashTimer)clearInterval(flashTimer);
 
@@ -1906,7 +1757,7 @@ function syncBannerDots(track){
 const dotsContainer=document.getElementById("bannerDots");
 if(!dotsContainer||!track||bannerSlideCount<2)return;
 const stepWidth=track.clientWidth||1;
-const activeIdx=Math.round((track.scrollLeft% (stepWidth*bannerSlideCount))/stepWidth)%bannerSlideCount;
+const activeIdx=Math.round((track.scrollLeft%(stepWidth*bannerSlideCount))/stepWidth)%bannerSlideCount;
 dotsContainer.querySelectorAll(".banner-dot").forEach((dot,i)=>{
 dot.classList.toggle("active",i===activeIdx);
 });
@@ -2131,18 +1982,54 @@ sponsoredContainer.innerHTML=`<div class="empty-message">Aucun produit disponibl
 startFlashVariantRotation();
 }
 
-/* CATALOGUE GÉNÉRAL */
+/* CATALOGUE GÉNÉRAL (PAR LOTS DE 14, ISOLÉ PAR CATÉGORIE) */
 function updateLoadMoreButton(totalFilteredCount){
 const loadMoreContainer=document.getElementById("loadMoreContainer");
 const moreBtn=document.getElementById("btnLoadMoreCatalog");
+const infoEl=document.getElementById("loadMoreInfo");
+const countInfo=document.getElementById("catalogCountInfo");
+const badgeEl=document.getElementById("activeCategoryBadge");
 if(!loadMoreContainer||!moreBtn)return;
+
+const visibleLimit=getActiveVisibleLimit();
+const shownCount=Math.min(totalFilteredCount,visibleLimit);
+const catKey=normalizeCatName(currentCat);
+const canFetchMoreCat=Boolean(currentCat) && !categoryExhausted.has(catKey);
+const canFetchMoreGlobal=!currentCat && !(document.getElementById("searchBar")?.value||"").trim() && hasMoreInFirebase;
+
+if(badgeEl){
+if(currentCat){
+badgeEl.innerHTML=`<button type="button" class="active-filter-pill" id="clearCatFilterBtn" title="Tout afficher">${escapeHTML(currentCat)} ✕</button>`;
+document.getElementById("clearCatFilterBtn")?.addEventListener("click",()=>{
+currentCat="";
+catalogVisibleCount=BATCH_SIZE;
+document.querySelectorAll("#catMenu .cat-btn").forEach(b=>b.classList.remove("active"));
+filterProducts();
+});
+}else{
+badgeEl.innerHTML="";
+}
+}
+
+if(countInfo){
+const plusSuffix=(canFetchMoreCat||canFetchMoreGlobal)?"+":"";
+countInfo.textContent=totalFilteredCount
+?`${shownCount} / ${totalFilteredCount}${plusSuffix} affichés`
+:"";
+}
 
 moreBtn.disabled=isFetchingMore;
 moreBtn.textContent=isFetchingMore
 ?(translations[currentLang]?.loadingMore||"Chargement...")
-:(translations[currentLang]?.seeMore||"Voir plus");
+:(translations[currentLang]?.seeMore||"Voir plus (+14)");
 
-if(totalFilteredCount>catalogVisibleCount || hasMoreInFirebase){
+if(infoEl){
+infoEl.textContent=totalFilteredCount>visibleLimit||canFetchMoreCat||canFetchMoreGlobal
+?`Lots de ${BATCH_SIZE} articles (${shownCount} affichés)`
+:"";
+}
+
+if(totalFilteredCount>visibleLimit || canFetchMoreCat || canFetchMoreGlobal){
 loadMoreContainer.style.display="flex";
 }else{
 loadMoreContainer.style.display="none";
@@ -2151,11 +2038,25 @@ loadMoreContainer.style.display="none";
 
 document.getElementById("btnLoadMoreCatalog")?.addEventListener("click",async()=>{
 if(isFetchingMore)return;
-const filtered=getFilteredProducts();
-catalogVisibleCount+=CATALOG_PAGE_SIZE;
+const search=(document.getElementById("searchBar")?.value||"").trim();
+const currentLimit=getActiveVisibleLimit();
+const nextLimit=currentLimit+BATCH_SIZE;
+setActiveVisibleLimit(nextLimit);
 
-if(filtered.length<=catalogVisibleCount && hasMoreInFirebase && !currentCat && !(document.getElementById("searchBar")?.value||"").trim()){
-currentFetchLimit+=EXTRA_FETCH_STEP;
+const filtered=getFilteredProducts();
+
+if(currentCat && !search){
+const key=normalizeCatName(currentCat);
+if(filtered.length<nextLimit && !categoryExhausted.has(key)){
+await loadCategoryBatch(currentCat,nextLimit);
+return;
+}
+filterProducts();
+return;
+}
+
+if(!currentCat && !search && filtered.length<nextLimit && hasMoreInFirebase){
+currentFetchLimit=Math.max(currentFetchLimit+EXTRA_FETCH_STEP,nextLimit);
 await loadProducts({limit:currentFetchLimit,isLoadMore:true});
 return;
 }
@@ -2168,17 +2069,18 @@ const container=document.getElementById("products");
 if(!container)return;
 
 if(!Array.isArray(list)||list.length===0){
-container.innerHTML=`<div class="empty-message">${translations[currentLang].emptyCategory}</div>`;
+container.innerHTML=`<div class="empty-message">${escapeHTML(translations[currentLang].emptyCategory)}</div>`;
 updateLoadMoreButton(0);
 return;
 }
 
-const visibleList=list.slice(0,catalogVisibleCount);
+const visibleLimit=getActiveVisibleLimit();
+const visibleList=list.slice(0,visibleLimit);
 container.innerHTML=visibleList.map(product=>generateCardHTML(product)).join("");
 updateLoadMoreButton(list.length);
 }
 
-/* CHARGEMENT PROGRESSIF FIREBASE : publications PAR PETITS LOTS RÉCENTS */
+/* CHARGEMENT PROGRESSIF FIREBASE : publications PAR LOTS DE 14 */
 function parsePublicationsSnapshot(data,requestedLimit){
 if(!data||typeof data!=="object"){
 hasMoreInFirebase=false;
@@ -2206,12 +2108,11 @@ const targetLimit=options.limit||currentFetchLimit;
 const isLoadMore=Boolean(options.isLoadMore);
 
 if(!window.allProductsData.length && container && !isLoadMore){
-container.innerHTML=`<div class="loading-message">${translations[currentLang].loadingArticles}</div>`;
+container.innerHTML=`<div class="loading-message">${escapeHTML(translations[currentLang].loadingArticles)}</div>`;
 }else if(window.allProductsData.length && !isLoadMore){
 buildCategories();
 filterProducts();
 renderCarousels(window.allProductsData);
-renderCategorySections();
 }
 
 if(!initFirebaseApp()||!db){
@@ -2238,7 +2139,6 @@ mergeProducts(parsedProducts);
 buildCategories();
 filterProducts();
 renderCarousels(window.allProductsData);
-renderCategorySections();
 if(!isLoadMore)checkUrlForSharedProduct();
 
 }catch(error){
@@ -2330,7 +2230,7 @@ renderBannerSlides(banners);
 }).catch(()=>{});
 }
 
-/* ANNONCE FOOTER PROFESSIONNELLE (LECTURE PONCTUELLE ÉCONOME) */
+/* ANNONCE FOOTER PROFESSIONNELLE */
 function applyAnnouncement(data){
 const title=document.getElementById("fayaBuzzTitle");
 const text=document.getElementById("fayaBuzzText");
@@ -2365,7 +2265,6 @@ applyAnnouncement(announcementDataCache);
 setLanguage(currentLang);
 setupBannerControls();
 buildCategories();
-setupCategoryScrollObserver();
 
 if(cachedBannersData.length){
 renderBannerSlides(cachedBannersData);
@@ -2374,7 +2273,6 @@ renderBannerSlides(cachedBannersData);
 if(window.allProductsData.length){
 filterProducts();
 renderCarousels(window.allProductsData);
-renderCategorySections();
 }
 
 function startLiveFirebaseSync(){
