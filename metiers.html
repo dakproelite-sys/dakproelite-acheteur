@@ -51,13 +51,11 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
 .cat-btn{ flex:0 0 auto; padding:7px 12px; border:1px solid var(--gold); border-radius:16px; background:transparent; color:#fff; cursor:pointer; white-space:nowrap; font-size:11px; }
 .cat-btn.active{ background:var(--gold); color:#000; font-weight:800; }
 
-/* GRILLE HARMONISÉE STRICTE */
 .products{ width:100%; max-width:1800px; margin:0 auto; padding:10px; background:#ffffff; border-radius:10px; display:grid; grid-template-columns:repeat(2,1fr); gap:12px; align-content:start; flex:1; }
 @media(min-width:600px){ .products{ grid-template-columns:repeat(3,1fr); gap:14px; padding:14px; } }
 @media(min-width:900px){ .products{ grid-template-columns:repeat(4,1fr); gap:16px; padding:16px; } }
 @media(min-width:1200px){ .products{ grid-template-columns:repeat(6,1fr); gap:18px; } }
 
-/* CARTE À HAUTEUR FIXE POUR ÉVITER TOUT DÉCALAGE OU ESPACE VIDE */
 .card{ 
   display:flex; 
   flex-direction:column; 
@@ -71,7 +69,6 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
   overflow:hidden;
 }
 
-/* CONTENEUR IMAGE STABLE ET PROPRE */
 .media-container{ 
   width:100%; 
   height:150px; 
@@ -84,7 +81,7 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
   justify-content:center; 
   border:1px solid #f1f5f9; 
 }
-.card img{ width:100%; height:100%; object-fit:cover; display:block; }
+.card img, .card video{ width:100%; height:100%; object-fit:cover; display:block; }
 
 .card-body-content {
   flex:1;
@@ -106,7 +103,6 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
   text-transform:uppercase; 
 }
 
-/* LOCALISATION FIXE SUR UNE LIGNE */
 .card-location {
   font-size:9.5px; 
   color:#b48a00; 
@@ -117,7 +113,6 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
   text-overflow:ellipsis;
 }
 
-/* DESCRIPTION STRICTEMENT LIMITÉE À 3 LIGNES POUR GARDER TOUTES LES CARTES À LA MÊME HAUTEUR */
 .description-apercu{ 
   font-size:9.5px; 
   color:#64748b; 
@@ -136,7 +131,6 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
 .btn-view{ background:var(--blue); }
 .btn-copy{ background:#334155; }
 
-/* MODAL DE DÉTAIL & PAIEMENT AVEC DÉROULEMENT COMPLET DE LA DESCRIPTION */
 .modal-overlay{ position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); display:none; justify-content:center; align-items:center; z-index:10000; padding:10px; }
 .modal-card{ background:#0a0d14; border:1px solid var(--gold); border-radius:12px; padding:15px; max-width:520px; width:100%; color:#fff; text-align:left; box-shadow:0 10px 25px rgba(0,0,0,0.5); max-height:90vh; display:flex; flex-direction:column; }
 .modal-card h3{ color:var(--gold); font-size:17px; margin-bottom:6px; text-align:center; }
@@ -186,8 +180,9 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
 <!-- MODAL DÉTAIL & PAIEMENT AVEC DESCRIPTION COMPLÈTE DÉROULANTE -->
 <div class="modal-overlay" id="contactModal">
 <div class="modal-card">
-<div style="width:100%; height:150px; border-radius:8px; overflow:hidden; background:#000; margin-bottom:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-  <img id="modalImg" src="" alt="Atelier" style="width:100%; height:100%; object-fit:contain;">
+<div id="modalMediaWrap" style="width:100%; height:150px; border-radius:8px; overflow:hidden; background:#000; margin-bottom:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+  <img id="modalImg" src="" alt="Atelier" style="width:100%; height:100%; object-fit:contain; display:none;">
+  <video id="modalVideo" src="" controls playsinline style="width:100%; height:100%; object-fit:contain; display:none;"></video>
 </div>
 <h3 id="modalName">Nom de l'Atelier / Professionnel</h3>
 <p id="modalCategory" style="color:var(--gold); font-weight:600; text-align:center; font-size:12px; margin-bottom:8px;"></p>
@@ -232,7 +227,6 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
 </footer>
 
 <script>
-// CONFIGURATION FIREBASE COMPATIBILITÉ UNIVERSELLE
 const firebaseConfig = {
 apiKey: "AIzaSyDR7INHKaazaqZt-xIcjk10JFiy58uXKO8",
 authDomain: "dakproelite.firebaseapp.com",
@@ -250,7 +244,10 @@ if (!firebase.apps.length) {
 const db = firebase.database();
 const auth = firebase.auth();
 
-// CHARGEMENT INSTANTANÉ DEPUIS LE CACHE LOCAL (ANTI-BLOCAGE FAIBLES CONNEXIONS)
+const R2_BUCKET = "dakproelite-stockage";
+const R2_ENDPOINT = "https://9f21e766d328909dbd1baeb6fe55ac8.r2.cloudflarestorage.com";
+const R2_METIERS_PREFIX = "metiers_publications/";
+
 let cachedMetiers = localStorage.getItem("dakpro_cached_metiers");
 window.allMetiersData = cachedMetiers ? JSON.parse(cachedMetiers) : [];
 
@@ -326,8 +323,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
 auth.onAuthStateChanged(user => { currentUser = user; });
 
+function normalizeMetierItem(id, item) {
+  const r2Folder = `${R2_METIERS_PREFIX}${id}`;
+  const videoUrl = item.videoUrl || item.video || "";
+  const imageUrl = (item.images && item.images.length > 0 ? item.images[0] : "") ||
+    item.imageUrl || item.image ||
+    "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
+  return {
+    id,
+    ...item,
+    stockage: item.stockage || "r2",
+    r2Bucket: item.r2Bucket || R2_BUCKET,
+    r2Endpoint: item.r2Endpoint || R2_ENDPOINT,
+    r2Key: item.r2Key || `${r2Folder}/media`,
+    texteR2Key: item.texteR2Key || `${r2Folder}/contenu.txt`,
+    image: imageUrl,
+    imageUrl,
+    video: videoUrl,
+    videoUrl
+  };
+}
+
 function loadMetiers() {
-  // 1. Charger immédiatement le cache local (0 ms d'attente)
   const localData = localStorage.getItem("dakpro_cached_metiers");
   if (localData) {
     try {
@@ -337,13 +354,12 @@ function loadMetiers() {
     } catch(e) {}
   }
 
-  // 2. Mise à jour depuis Firebase Realtime Database
   db.ref("metiers_publications").once("value").then(snapshot => {
     const data = snapshot.val();
     if(!data){ loadFallbackPublications(); return; }
 
     window.allMetiersData = Object.entries(data)
-      .map(([id, item]) => ({ id, ...item }))
+      .map(([id, item]) => normalizeMetierItem(id, item))
       .filter(item => item && item.actif !== false);
 
     localStorage.setItem("dakpro_cached_metiers", JSON.stringify(window.allMetiersData));
@@ -361,7 +377,7 @@ function loadFallbackPublications() {
     if(!data){ renderList([]); return; }
 
     window.allMetiersData = Object.entries(data)
-      .map(([id, item]) => ({ id, ...item }))
+      .map(([id, item]) => normalizeMetierItem(id, item))
       .filter(item => item && item.actif !== false);
 
     localStorage.setItem("dakpro_cached_metiers", JSON.stringify(window.allMetiersData));
@@ -427,25 +443,31 @@ function renderList(list){
     const id = encodeURIComponent(item.id || "");
     const siteBase = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, '');
     const affLink = `${siteBase}/metiers.html?id=${id}${uid ? "&ref="+uid : ""}`;
-    const img = item.images && item.images.length > 0 ? item.images[0] : (item.image || "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png");
+    const videoSrc = item.videoUrl || item.video || "";
+    const img = (item.images && item.images.length > 0 ? item.images[0] : "") ||
+      item.imageUrl || item.image ||
+      "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
 
     const nomAtelier = item.nom || item.titre || "Atelier Professionnel";
     const metierCat = item.categorie || "Artisan";
-    
-    // Construction de la localisation propre (Quartier, Ville, Département, Pays)
     const lieuArray = [item.quartier, item.ville, item.departement, item.pays || item.country].filter(Boolean);
     const lieuTexte = lieuArray.length > 0 ? lieuArray.join(", ") : "Localisation non spécifiée";
+    const apercu = item.description || item.apercuTexte || "Service certifié DAKPROÉLITE.";
+
+    const mediaHtml = videoSrc
+      ? `<video src="${escapeAttribute(videoSrc)}" muted playsinline preload="metadata"></video>`
+      : `<img src="${escapeAttribute(img)}" alt="${escapeAttribute(nomAtelier)}" loading="lazy" decoding="async">`;
 
     return `
       <article class="card">
         <div class="media-container">
-          <img src="${escapeAttribute(img)}" alt="${escapeAttribute(nomAtelier)}" loading="lazy" decoding="async">
+          ${mediaHtml}
         </div>
         <div class="card-body-content">
           <div><span class="tag-express">🛠️ ${escapeHTML(metierCat)}</span></div>
           <h3>${escapeHTML(nomAtelier)}</h3>
           <div class="card-location">📍 ${escapeHTML(lieuTexte)}</div>
-          <div class="description-apercu">${escapeHTML(item.description || "Service certifié DAKPROÉLITE.")}</div>
+          <div class="description-apercu">${escapeHTML(apercu)}</div>
         </div>
         <div class="card-actions-row">
           <button type="button" class="btn-action btn-view btn-inspect" data-id="${escapeAttribute(item.id || "")}">${t.viewBtn}</button>
@@ -479,9 +501,27 @@ async function ouvrirFicheProfil(metierId) {
   if (!metier) return;
 
   const t = translations[currentLang] || translations['fr'];
-  const img = metier.images && metier.images.length > 0 ? metier.images[0] : (metier.image || "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png");
+  const videoSrc = metier.videoUrl || metier.video || "";
+  const img = (metier.images && metier.images.length > 0 ? metier.images[0] : "") ||
+    metier.imageUrl || metier.image ||
+    "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
 
-  document.getElementById("modalImg").src = img;
+  const modalImgEl = document.getElementById("modalImg");
+  const modalVideoEl = document.getElementById("modalVideo");
+
+  if (videoSrc) {
+    modalImgEl.style.display = "none";
+    modalImgEl.src = "";
+    modalVideoEl.src = videoSrc;
+    modalVideoEl.style.display = "block";
+  } else {
+    modalVideoEl.style.display = "none";
+    modalVideoEl.pause();
+    modalVideoEl.removeAttribute("src");
+    modalImgEl.src = img;
+    modalImgEl.style.display = "block";
+  }
+
   document.getElementById("modalName").textContent = metier.nom || metier.titre || "Atelier Professionnel";
   document.getElementById("modalCategory").textContent = `🛠️ ${metier.categorie || "Artisan"}`;
   document.getElementById("modalCountryText").textContent = metier.pays || metier.country || "Non spécifié";
@@ -489,8 +529,16 @@ async function ouvrirFicheProfil(metierId) {
   const lieuComplet = [metier.quartier, metier.ville, metier.departement].filter(Boolean).join(" - ");
   document.getElementById("modalVille").textContent = lieuComplet || "Non spécifiée";
   
-  // AFFICHAGE INTÉGRAL DE TOUTE LA DESCRIPTION LONGUE DANS LE MODAL
-  document.getElementById("modalDescText").textContent = metier.description || "Aucune description détaillée fournie.";
+  let descContent = metier.description || metier.apercuTexte || "";
+  if (!descContent && metier.texteUrl) {
+    try {
+      const resp = await fetch(metier.texteUrl);
+      if (resp.ok) {
+        descContent = await resp.text();
+      }
+    } catch (_) {}
+  }
+  document.getElementById("modalDescText").textContent = descContent || "Aucune description détaillée fournie.";
 
   let passValide = false;
   if (currentUser) {
@@ -573,6 +621,10 @@ window.declencherFedaPay = function(metierId) {
 };
 
 window.closeContactModal = function() {
+  const modalVideoEl = document.getElementById("modalVideo");
+  if (modalVideoEl) {
+    modalVideoEl.pause();
+  }
   document.getElementById("contactModal").style.display = "none";
 };
 

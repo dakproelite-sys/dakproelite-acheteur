@@ -1,9 +1,4 @@
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
+// Configuration Firebase officielle pour DAKPRO ÉLITE
 const firebaseConfig = {
   apiKey: "AIzaSyDR7INHKaazaqZt-xIcjk10JFiy58uXKO8",
   authDomain: "dakproelite.firebaseapp.com",
@@ -11,10 +6,9 @@ const firebaseConfig = {
   projectId: "dakproelite",
   storageBucket: "dakproelite.firebasestorage.app",
   messagingSenderId: "580591769206",
-  appId: "1:580591769206:web:859724d4b2dbf904087157"
+  appId: "1:580591769206:web:4f67f8aadbf3d051087157"
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-
-export { app };
+// Initialisation de Firebase (Format Compat)
+firebase.initializeApp(firebaseConfig);
+const database = firebase.database();
