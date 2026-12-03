@@ -1,4 +1,6 @@
-const CACHE_VERSION = "2026.11.25.5";
+/* Nom du fichier à enregistrer : sw.js */
+
+const CACHE_VERSION = "2026.12.03.8";
 const CACHE_NAME = `dakproelite-cache-v${CACHE_VERSION}`;
 const CACHE_PREFIX = "dakproelite-cache-v";
 
@@ -33,6 +35,28 @@ function isBypassRequest(request, url) {
   return PAYMENT_AND_AUTH_PATTERNS.some(pattern => pattern.test(path));
 }
 
+async function cleanAllOutdatedCaches() {
+  if (!("caches" in self)) return;
+  const cacheNames = await caches.keys();
+  await Promise.all(
+    cacheNames
+      .filter(name => name !== CACHE_NAME && (!name.startsWith(CACHE_PREFIX) || name !== CACHE_NAME))
+      .map(name => caches.delete(name))
+  );
+}
+
+async function notifyClients(payload) {
+  const clients = await self.clients.matchAll({
+    type: "window",
+    includeUncontrolled: true
+  });
+  clients.forEach(client => {
+    try {
+      client.postMessage(payload);
+    } catch (e) {}
+  });
+}
+
 /* INSTALLATION */
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -54,40 +78,47 @@ self.addEventListener("install", event => {
   self.skipWaiting();
 });
 
-/* ACTIVATION */
+/* ACTIVATION ET NETTOYAGE DES ANCIENS CACHES */
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys()
-      .then(cacheNames => {
-        return Promise.all(
-          cacheNames
-            .filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
-            .map(name => caches.delete(name))
-        );
-      })
+    cleanAllOutdatedCaches()
       .then(() => self.clients.claim())
       .then(() =>
-        self.clients.matchAll({
-          type: "window",
-          includeUncontrolled: true
+        notifyClients({
+          type: "CACHE_UPDATED",
+          cacheName: CACHE_NAME,
+          version: CACHE_VERSION
         })
       )
-      .then(clients => {
-        clients.forEach(client => {
-          client.postMessage({
-            type: "CACHE_UPDATED",
-            cacheName: CACHE_NAME,
-            version: CACHE_VERSION
-          });
-        });
-      })
   );
 });
 
-/* ACTIVATION FORCÉE */
-self.addEventListener("message", event => {
-  if (event.data?.type === "SKIP_WAITING") {
+/* COMMUNICATION AVEC index.html */
+self.addEventListener("message", async event => {
+  const data = event.data || {};
+  const type = data.type;
+
+  if (type === "SKIP_WAITING") {
     self.skipWaiting();
+    return;
+  }
+
+  if (type === "CLEAR_OLD_CACHES") {
+    await cleanAllOutdatedCaches();
+    await notifyClients({
+      type: "OLD_CACHES_CLEARED",
+      cacheName: CACHE_NAME,
+      version: CACHE_VERSION
+    });
+    return;
+  }
+
+  if (type === "PING_SW") {
+    await notifyClients({
+      type: "SW_READY",
+      cacheName: CACHE_NAME,
+      version: CACHE_VERSION
+    });
   }
 });
 
@@ -100,7 +131,7 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetch(new Request(request, { cache: "no-store" }))
         .then(response => {
           if (response.ok) {
             const copyForPage = response.clone();

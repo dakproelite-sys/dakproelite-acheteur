@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-title" content="DAKPROÉLITE">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 
 <title>DAKPROÉLITE | La Référence Marketplace Internationale</title>
 
@@ -143,10 +146,10 @@ cursor:pointer;white-space:nowrap;
 box-shadow:0 2px 8px rgba(212,175,55,.3);
 }
 
-/* PANNEAU DÉROULANT LUXUEUX EN HAUT */
+/* PANNEAU DÉROULANT IMAGES JUSTE SOUS L'EN-TÊTE */
 .banner-container{
-display:none;position:relative;width:95%;max-width:1400px;
-margin:14px auto 8px;overflow:hidden;
+display:block;position:relative;width:95%;max-width:1400px;
+margin:12px auto 6px;overflow:hidden;
 border:1.5px solid var(--gold);
 border-radius:18px;
 background:linear-gradient(165deg,#192230 0%,#0c1017 55%,#07090d 100%);
@@ -192,6 +195,7 @@ display:flex;
 overflow-x:auto;
 -webkit-overflow-scrolling:touch;
 scrollbar-width:none;
+min-height:140px;
 }
 .banner-scroll-track::-webkit-scrollbar{display:none}
 .banner-slide{
@@ -234,12 +238,17 @@ transition:width .18s ease,background .18s ease;
 width:18px;background:linear-gradient(90deg,var(--gold),var(--gold-light));
 }
 
-/* NAVIGATION CATÉGORIES UNIQUEMENT EN HAUT */
+/* MÉTIERS & CATÉGORIES PLACÉS JUSTE EN BAS DU PANNEAU DÉROULANT */
 .navigation-bar-container{
-position:sticky;top:76px;z-index:4500;
-width:100%;padding:9px 12px;display:flex;gap:10px;
-align-items:center;background:rgba(11,14,19,.98);
-border-bottom:1px solid rgba(212,175,55,.25);
+position:relative;z-index:20;
+width:95%;max-width:1400px;
+margin:6px auto 10px;
+padding:9px 12px;
+display:flex;gap:10px;
+align-items:center;
+background:rgba(11,14,19,.98);
+border:1px solid rgba(212,175,55,.35);
+border-radius:14px;
 overflow-x:auto;-webkit-overflow-scrolling:touch;
 }
 .navigation-bar-container::-webkit-scrollbar,
@@ -263,6 +272,53 @@ transition:opacity .35s ease,transform .35s ease,background .12s ease,color .12s
 opacity:1;transform:translateX(0);
 }
 .cat-btn.active{background:var(--gold);color:#000;font-weight:800;border-color:var(--gold-light)}
+
+/* PANNEAU DÉROULANT VIDÉO HORIZONTAL */
+.video-banner-container{
+display:block;position:relative;width:96%;max-width:1800px;
+margin:12px auto;overflow:hidden;
+border:1.5px solid var(--gold);
+border-radius:18px;
+background:linear-gradient(165deg,#192230 0%,#0c1017 55%,#07090d 100%);
+box-shadow:
+0 0 0 1px rgba(243,229,171,.2),
+0 10px 24px rgba(0,0,0,.72),
+0 0 22px rgba(212,175,55,.16);
+}
+.video-banner-track{
+display:flex;
+overflow-x:auto;
+-webkit-overflow-scrolling:touch;
+scrollbar-width:none;
+}
+.video-banner-track::-webkit-scrollbar{display:none}
+.video-banner-slide{
+flex:0 0 100%;width:100%;min-width:100%;
+padding:8px;
+}
+.video-banner-frame{
+position:relative;
+width:100%;
+height:205px;
+border-radius:13px;
+overflow:hidden;
+background:#05070b;
+border:1px solid rgba(243,229,171,.28);
+cursor:pointer;
+}
+@media(min-width:768px){
+.video-banner-frame{height:255px}
+}
+.video-banner-frame video{
+width:100%;height:100%;
+object-fit:cover;display:block;
+background:#05070b;
+}
+.video-banner-empty{
+width:100%;height:140px;
+display:flex;align-items:center;justify-content:center;
+color:#cbd5e1;font-size:11px;padding:12px;text-align:center;
+}
 
 /* SECTIONS */
 .amazon-section{
@@ -605,6 +661,7 @@ text-align:center;color:#64748b;font-size:11.5px;
 
 <body>
 
+<!-- 1. EN-TÊTE : LOGO + BARRE DE RECHERCHE + COMPTE -->
 <header class="header">
 <div class="logo-container">
 <img class="logo"
@@ -640,7 +697,7 @@ placeholder="Rechercher des produits...">
 </button>
 </div>
 
-<!-- PANNEAU DÉROULANT LUXUEUX EN HAUT -->
+<!-- 2. PANNEAU DÉROULANT IMAGES JUSTE SOUS L'EN-TÊTE -->
 <section class="banner-container" id="bannerContainer">
 <div class="banner-toolbar">
 <span class="banner-toolbar-label">
@@ -654,28 +711,40 @@ placeholder="Rechercher des produits...">
 <button type="button" class="banner-ctrl-btn" id="btnBannerRight" title="Aller à droite">▶</button>
 </div>
 </div>
-<div class="banner-scroll-track" id="bannerContent"></div>
+<div class="banner-scroll-track" id="bannerContent">
+<div class="banner-slide">
+<div class="banner-slide-inner">
+<img src="https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png" alt="DAKPROÉLITE">
+<div class="banner-content">
+<h3>DAKPROÉLITE • Marketplace Internationale</h3>
+<p>Chargement des affiches publicitaires...</p>
+</div>
+</div>
+</div>
+</div>
 <div class="banner-dots-bar" id="bannerDots"></div>
 </section>
 
-<!-- NAVIGATION CATÉGORIES EN HAUT UNIQUEMENT -->
-<div class="navigation-bar-container">
+<!-- 3. MÉTIERS ET CATÉGORIES PLACÉS EN BAS DU PANNEAU DÉROULANT -->
+<div class="navigation-bar-container" id="categoriesBelowBanner">
 <a href="metiers.html" class="btn-metiers-special">
 <span data-i18n="allTrades">🛠️ Métiers</span>
 </a>
 <div class="cat-scroll" id="catMenu"></div>
 </div>
 
-<!-- OFFRES FLASH -->
+<!-- 4. OFFRES FLASH -->
 <section class="amazon-section">
 <div class="amazon-section-title">
 <span data-i18n="flashOffers">🔥 Offres Flash &amp; Promos</span>
 <small data-i18n="swipeHint">Glisser ← / →</small>
 </div>
-<div class="amazon-carousel" id="carouselPromos"></div>
+<div class="amazon-carousel" id="carouselPromos">
+<div class="empty-message">Chargement des Offres Flash...</div>
+</div>
 </section>
 
-<!-- CATALOGUE (LOTS DE 14 + BOUTON VOIR PLUS) -->
+<!-- 5. CATALOGUE / CATÉGORIES DES PRODUITS -->
 <section class="amazon-section" style="background:transparent;box-shadow:none;padding:0">
 <div class="amazon-section-title" style="background:#fff;padding:10px 12px;border-radius:10px 10px 0 0;margin-bottom:0">
 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -693,7 +762,14 @@ Voir plus (+14)
 </div>
 </section>
 
-<!-- SPONSORISÉS DÉROULANTS -->
+<!-- 6. PANNEAU VIDÉO DÉROULANT HORIZONTAL (À LA PLACE DES PRODUITS SPONSORISÉS) -->
+<section class="video-banner-container" id="videoBannerSection" aria-label="Bannière vidéo">
+<div class="video-banner-track" id="videoBannerTrack">
+<div class="video-banner-empty">Chargement des vidéos...</div>
+</div>
+</section>
+
+<!-- 7. PRODUITS SPONSORISÉS DÉROULANTS (À LA PLACE DU PANNEAU VIDÉO EN BAS) -->
 <section class="amazon-section sponsored-section">
 <div class="amazon-section-title">
 <span data-i18n="sponsoredTitle">⭐ Produits sponsorisés</span>
@@ -704,7 +780,7 @@ Voir plus (+14)
 
 <div id="productModalContainer"></div>
 
-<!-- FOOTER -->
+<!-- 8. ANNONCES & FOOTER -->
 <footer class="app-footer">
 <section class="footer-announcement">
 <span class="footer-announcement-badge">DAKPROÉLITE • INFO</span>
@@ -768,6 +844,53 @@ Bienvenue sur DAKPROÉLITE !
 <script defer src="support-rapide.js"></script>
 
 <script>
+/* VERSION DE CACHE & NETTOYAGE DES ANCIENS CACHES / WORKER */
+const INDEX_CACHE_VERSION = "2026-12-03-r2-v8";
+
+function purgeLegacyCachesOnVersionChange(){
+try{
+const prevVersion = localStorage.getItem("dakpro_index_version");
+if(prevVersion !== INDEX_CACHE_VERSION){
+const keysToRemove = [];
+for(let i = 0; i < localStorage.length; i++){
+const k = localStorage.key(i);
+if(!k) continue;
+if(
+k === "dakpro_cached_banners" ||
+k === "dakpro_cached_products" ||
+k === "dakpro_cached_videos" ||
+k.startsWith("dakpro_cache_") ||
+k.startsWith("r2_cache_")
+){
+keysToRemove.push(k);
+}
+}
+keysToRemove.forEach(k => localStorage.removeItem(k));
+localStorage.setItem("dakpro_index_version", INDEX_CACHE_VERSION);
+}
+
+if("caches" in window){
+caches.keys().then(names => {
+names.forEach(name => {
+if(!name.includes(INDEX_CACHE_VERSION)){
+caches.delete(name).catch(()=>{});
+}
+});
+}).catch(()=>{});
+}
+
+if("serviceWorker" in navigator){
+navigator.serviceWorker.getRegistrations().then(regs => {
+regs.forEach(reg => {
+reg.update().catch(()=>{});
+});
+}).catch(()=>{});
+}
+}catch(e){}
+}
+
+purgeLegacyCachesOnVersionChange();
+
 /* CONFIGURATION FIREBASE */
 const firebaseConfig = {
 apiKey:"AIzaSyDR7INHKaazaqZt-xIcjk10JFiy58uXKO8",
@@ -924,12 +1047,33 @@ list=Object.values(raw);
 return list.map(item=>{
 if(typeof item==="string")return item;
 if(!item||typeof item!=="object")return "";
-return item.image||item.imageUrl||item.photo||item.img||item.url||item.src||"";
+return item.image||item.imageUrl||item.photo||item.photoUrl||item.img||item.url||item.src||"";
 }).filter(url=>typeof url==="string"&&url.trim()!=="");
 }
 
 function getProductImage(product){
-return product.image||product.imageUrl||product.photo||product.img||"";
+if(!product||typeof product!=="object")return "";
+return product.imageUrl||product.image||product.photoUrl||product.photo||product.img||"";
+}
+
+function isVideoBannerItem(item){
+if(!item||typeof item!=="object")return false;
+const typeVal=String(item.type||"").trim().toLowerCase();
+const videoUrl=String(item.videoUrl||item.video||"").trim();
+const imgUrl=String(item.imageUrl||item.image||"").trim();
+if(typeVal==="video")return Boolean(videoUrl||imgUrl);
+if(videoUrl)return true;
+return /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(imgUrl);
+}
+
+function getBannerImageUrl(item){
+if(!item||typeof item!=="object"||isVideoBannerItem(item))return "";
+return String(item.imageUrl||item.image||item.photoUrl||item.photo||"").trim();
+}
+
+function getBannerVideoUrl(item){
+if(!item||typeof item!=="object"||!isVideoBannerItem(item))return "";
+return String(item.videoUrl||item.video||item.imageUrl||item.image||"").trim();
 }
 
 function compactProductForCache(product){
@@ -947,6 +1091,7 @@ prix:product.prix,
 price:product.price,
 prixPromo:product.prixPromo,
 promoPrice:product.promoPrice,
+imageUrl:getProductImage(product),
 image:getProductImage(product),
 variantes:variants,
 isFlash:Boolean(product.isFlash),
@@ -979,9 +1124,14 @@ if(!Array.isArray(window.allProductsData)){
 window.allProductsData=[];
 }
 
-let cachedBannersData=safeLocalJSON("dakpro_cached_banners",[]);
-if(!Array.isArray(cachedBannersData)){
-cachedBannersData=[];
+let cachedImageBannersData=safeLocalJSON("dakpro_cached_banners",[]);
+if(!Array.isArray(cachedImageBannersData)){
+cachedImageBannersData=[];
+}
+
+let cachedVideoBannersData=safeLocalJSON("dakpro_cached_videos",[]);
+if(!Array.isArray(cachedVideoBannersData)){
+cachedVideoBannersData=[];
 }
 
 let currentFetchLimit = INITIAL_FETCH_LIMIT;
@@ -989,7 +1139,7 @@ let hasMoreInFirebase = true;
 let isFetchingMore = false;
 let catalogVisibleCount = BATCH_SIZE;
 
-/* ÉTAT INDÉPENDANT PAR CATÉGORIE (évite tout mélange entre catégories) */
+/* ÉTAT INDÉPENDANT PAR CATÉGORIE */
 const categoryVisibleCounts = new Map();
 const categoryFetchedLimits = new Map();
 const categoryExhausted = new Set();
@@ -1000,6 +1150,7 @@ let flashTimer=null;
 let flashImageIndexes={};
 let sponsoredAnimId=null;
 let bannerAnimId=null;
+let videoBannerAnimId=null;
 let bannerManualPaused=false;
 let bannerSlideCount=0;
 let categoryRevealTimers=[];
@@ -1359,8 +1510,11 @@ if(label)label.textContent=translations[lang].name;
 
 if(announcementDataCache)applyAnnouncement(announcementDataCache);
 
-if(cachedBannersData.length){
-renderBannerSlides(cachedBannersData);
+if(cachedImageBannersData.length){
+renderBannerSlides(cachedImageBannersData);
+}
+if(cachedVideoBannersData.length){
+renderVideoBanner(cachedVideoBannersData);
 }
 
 if(window.allProductsData.length){
@@ -1752,7 +1906,7 @@ applyFlashVariantIndex(card,slides,nextIndex);
 },950);
 }
 
-/* DÉFILEMENT DU PANNEAU DÉROULANT LUXUEUX + POINTS INDICATEURS */
+/* DÉFILEMENT DU PANNEAU DÉROULANT IMAGES + POINTS INDICATEURS */
 function syncBannerDots(track){
 const dotsContainer=document.getElementById("bannerDots");
 if(!dotsContainer||!track||bannerSlideCount<2)return;
@@ -1849,9 +2003,23 @@ const track=document.getElementById("bannerContent");
 const dotsBar=document.getElementById("bannerDots");
 if(!container||!track)return;
 
-const validBanners=Array.isArray(banners)?banners.filter(b=>b&&b.image):[];
+const validBanners=Array.isArray(banners)
+?banners.filter(b=>b && !isVideoBannerItem(b) && getBannerImageUrl(b))
+:[];
+
 if(!validBanners.length){
-container.style.display="none";
+container.style.display="block";
+track.innerHTML=`
+<div class="banner-slide">
+<div class="banner-slide-inner">
+<img src="https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png" alt="DAKPROÉLITE">
+<div class="banner-content">
+<h3>DAKPROÉLITE • Panneau Publicitaire</h3>
+<p>Aucune affiche image active dans Firebase (bannieres) ou accès en attente.</p>
+</div>
+</div>
+</div>`;
+if(dotsBar)dotsBar.style.display="none";
 return;
 }
 
@@ -1860,7 +2028,7 @@ bannerSlideCount=validBanners.length;
 const slidesHTML=validBanners.map(banner=>{
 const title=banner.titre?escapeHTML(getLocalizedText(banner,"titre",currentLang)):"";
 const desc=banner.description?escapeHTML(getLocalizedText(banner,"description",currentLang)):"";
-const img=escapeHTML(banner.image);
+const img=escapeHTML(getBannerImageUrl(banner));
 const alt=title||"DAKPROÉLITE";
 return `
 <div class="banner-slide">
@@ -1899,6 +2067,128 @@ dotsBar.style.display="none";
 container.style.display="block";
 if(validBanners.length>1){
 startBannerScroll(track);
+}
+}
+
+/* PANNEAU DÉROULANT VIDÉO HORIZONTAL SEUL */
+function startVideoBannerScroll(track){
+if(videoBannerAnimId){
+cancelAnimationFrame(videoBannerAnimId);
+videoBannerAnimId=null;
+}
+if(!track)return;
+
+let paused=false;
+let lastTime=null;
+let carryPx=0;
+const speedPxPerSec=48;
+
+const pauseTouch=()=>{paused=true;};
+const resumeTouch=()=>{paused=false;lastTime=null;};
+
+track.addEventListener("pointerdown",pauseTouch,{passive:true});
+track.addEventListener("pointerup",resumeTouch,{passive:true});
+track.addEventListener("pointercancel",resumeTouch,{passive:true});
+track.addEventListener("mouseenter",pauseTouch);
+track.addEventListener("mouseleave",resumeTouch);
+track.addEventListener("touchstart",pauseTouch,{passive:true});
+track.addEventListener("touchend",resumeTouch,{passive:true});
+
+function step(now){
+if(lastTime===null)lastTime=now;
+const dt=Math.min((now-lastTime)/1000,0.1);
+lastTime=now;
+
+if(!paused && track.scrollWidth>track.clientWidth){
+carryPx+=speedPxPerSec*dt;
+if(carryPx>=1){
+const move=Math.floor(carryPx);
+track.scrollLeft+=move;
+carryPx-=move;
+}
+const half=track.scrollWidth/2;
+if(half>0 && track.scrollLeft>=half){
+track.scrollLeft-=half;
+}
+}
+videoBannerAnimId=requestAnimationFrame(step);
+}
+
+videoBannerAnimId=requestAnimationFrame(step);
+}
+
+function openVideoModal(videoUrl,linkUrl){
+const modalContainer=document.getElementById("productModalContainer");
+if(!modalContainer||!videoUrl)return;
+
+if(linkUrl){
+window.location.href=linkUrl;
+return;
+}
+
+modalContainer.innerHTML=`
+<div class="modal-overlay" id="videoPreviewModal">
+<div class="modal-content" style="padding:10px;max-width:640px">
+<video src="${escapeHTML(videoUrl)}" autoplay controls playsinline style="width:100%;max-height:70vh;border-radius:8px;background:#000;display:block"></video>
+<button type="button" id="closeVideoPreviewModal" style="display:block;width:100%;margin-top:8px;padding:9px;background:#222;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">
+Fermer
+</button>
+</div>
+</div>`;
+
+document.getElementById("closeVideoPreviewModal")?.addEventListener("click",()=>{
+modalContainer.innerHTML="";
+});
+document.getElementById("videoPreviewModal")?.addEventListener("click",e=>{
+if(e.target.id==="videoPreviewModal")modalContainer.innerHTML="";
+});
+}
+
+function renderVideoBanner(videos){
+const section=document.getElementById("videoBannerSection");
+const track=document.getElementById("videoBannerTrack");
+if(!section||!track)return;
+
+const validVideos=Array.isArray(videos)
+?videos.filter(v=>v && isVideoBannerItem(v) && getBannerVideoUrl(v))
+:[];
+
+section.style.display="block";
+
+if(!validVideos.length){
+track.innerHTML=`<div class="video-banner-empty">Aucune bannière vidéo active dans Firebase (bannieres) ou accès en attente.</div>`;
+return;
+}
+
+const slidesHTML=validVideos.map(vid=>{
+const videoUrl=escapeHTML(getBannerVideoUrl(vid));
+const linkUrl=vid.lien?escapeHTML(vid.lien):"";
+return `
+<div class="video-banner-slide">
+<div class="video-banner-frame" data-video-src="${videoUrl}" data-video-link="${linkUrl}">
+<video src="${videoUrl}" autoplay muted loop playsinline preload="auto"></video>
+</div>
+</div>`;
+}).join("");
+
+track.innerHTML=validVideos.length>1?(slidesHTML+slidesHTML):slidesHTML;
+
+track.querySelectorAll("video").forEach(v=>{
+v.muted=true;
+v.play().catch(()=>{});
+});
+
+track.querySelectorAll(".video-banner-frame").forEach(frame=>{
+frame.addEventListener("click",e=>{
+e.preventDefault();
+const src=frame.dataset.videoSrc||"";
+const link=frame.dataset.videoLink||"";
+openVideoModal(src,link);
+});
+});
+
+if(validVideos.length>1){
+startVideoBannerScroll(track);
 }
 }
 
@@ -2147,6 +2437,7 @@ console.error("Erreur de chargement publications :",error);
 if(!window.allProductsData.length&&container){
 container.innerHTML=`<div class="empty-message error-message">Impossible de charger les articles. Vérifiez les règles Firebase et votre connexion.</div>`;
 }
+renderCarousels(window.allProductsData);
 }finally{
 isFetchingMore=false;
 updateLoadMoreButton(getFilteredProducts().length);
@@ -2194,40 +2485,42 @@ modalContainer.innerHTML="";
 });
 }
 
-/* BANNIÈRE PUBLICITAIRE DÉROULANTE EN HAUT */
-function loadBanners(){
-if(cachedBannersData.length){
-renderBannerSlides(cachedBannersData);
+/* BANNIÈRES IMAGES & VIDÉOS HORIZONTALES */
+function applyBannersPayload(data){
+const activeItems=data && typeof data==="object"
+?Object.entries(data)
+.map(([id,banner])=>({id,...banner}))
+.filter(banner=>banner && typeof banner==="object" && banner.actif!==false)
+:[];
+
+const imageBanners=activeItems.filter(b=>!isVideoBannerItem(b) && getBannerImageUrl(b));
+const videoBanners=activeItems.filter(b=>isVideoBannerItem(b) && getBannerVideoUrl(b));
+
+cachedImageBannersData=imageBanners;
+cachedVideoBannersData=videoBanners;
+
+try{
+localStorage.setItem("dakpro_cached_banners",JSON.stringify(imageBanners.slice(0,4)));
+localStorage.setItem("dakpro_cached_videos",JSON.stringify(videoBanners.slice(0,6)));
+}catch(e){}
+
+renderBannerSlides(imageBanners);
+renderVideoBanner(videoBanners);
 }
+
+function loadBanners(){
+renderBannerSlides(cachedImageBannersData);
+renderVideoBanner(cachedVideoBannersData);
 
 if(!initFirebaseApp()||!db)return;
 
-db.ref("bannieres").limitToLast(4).once("value").then(snapshot=>{
-const data=snapshot.val();
-const container=document.getElementById("bannerContainer");
-if(!container)return;
-
-if(!data||typeof data!=="object"){
-if(!cachedBannersData.length)container.style.display="none";
-return;
-}
-
-const banners=Object.entries(data)
-.map(([id,banner])=>({id,...banner}))
-.filter(banner=>banner&&banner.actif!==false&&banner.image);
-
-if(!banners.length){
-if(!cachedBannersData.length)container.style.display="none";
-return;
-}
-
-cachedBannersData=banners;
-try{
-localStorage.setItem("dakpro_cached_banners",JSON.stringify(banners.slice(0,3)));
-}catch(e){}
-
-renderBannerSlides(banners);
-}).catch(()=>{});
+db.ref("bannieres").limitToLast(15).once("value").then(snapshot=>{
+applyBannersPayload(snapshot.val());
+}).catch(err=>{
+console.warn("Lecture bannieres impossible :",err);
+renderBannerSlides(cachedImageBannersData);
+renderVideoBanner(cachedVideoBannersData);
+});
 }
 
 /* ANNONCE FOOTER PROFESSIONNELLE */
@@ -2266,13 +2559,14 @@ setLanguage(currentLang);
 setupBannerControls();
 buildCategories();
 
-if(cachedBannersData.length){
-renderBannerSlides(cachedBannersData);
-}
+renderBannerSlides(cachedImageBannersData);
+renderVideoBanner(cachedVideoBannersData);
 
 if(window.allProductsData.length){
 filterProducts();
 renderCarousels(window.allProductsData);
+}else{
+renderCarousels([]);
 }
 
 function startLiveFirebaseSync(){
