@@ -57,7 +57,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
       <div class="flex items-center space-x-3">
         <a href="index.html" class="relative w-11 h-11 rounded-full border-2 border-[#d4af37] bg-slate-900 flex items-center justify-center overflow-hidden">
-          <img id="logoApp" src="https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png" alt="Logo DAKPROÉLITE" class="w-full h-full object-cover hidden" onload="this.classList.remove('hidden')" onerror="document.getElementById('logoFallback').classList.remove('hidden'); this.remove();">
+          <img id="logoApp" src="https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png" alt="Logo DAKPROÉLITE" class="w-full h-full object-cover" onload="this.classList.remove('hidden'); const fb=document.getElementById('logoFallback'); if(fb) fb.classList.add('hidden');" onerror="const fb=document.getElementById('logoFallback'); if(fb) fb.classList.remove('hidden'); this.classList.add('hidden');">
           <div id="logoFallback" class="hidden font-black text-[#d4af37] text-lg">DE</div>
         </a>
         <div>
@@ -128,6 +128,15 @@
             <p id="detailVarDescription" class="hidden text-[11px] text-slate-400 pt-1.5 border-t border-slate-800/80 leading-relaxed"></p>
           </div>
 
+          <!-- Informations complémentaires disponibles (MOQ / Paliers retournés par l'API si présents) -->
+          <div id="blocInfosGrossiste" class="hidden p-4 rounded-2xl bg-slate-900/90 border border-[#d4af37]/25 text-xs text-slate-300 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-[#d4af37]">Conditions de commande</span>
+              <span id="infoMoqBadge" class="hidden text-[11px] font-bold text-amber-300"></span>
+            </div>
+            <div id="listePaliersApi" class="flex flex-wrap gap-2 text-[11px] text-slate-300"></div>
+          </div>
+
           <div id="sectionRessources" class="hidden bg-slate-900/90 rounded-2xl p-4 border border-[#d4af37]/25 space-y-2">
             <h4 class="text-xs font-bold uppercase tracking-wider text-[#d4af37] flex items-center gap-1.5">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -192,7 +201,7 @@
             <div id="listeArticlesPanier" class="space-y-2"></div>
           </div>
 
-          <!-- Bloc Quantité + Remise Volume (10: 1%, 50+: 2%) + Transport & Douane -->
+          <!-- Bloc Quantité + Transport & Douane -->
           <div id="blocQuantitePanier" class="p-4 bg-slate-900/80 rounded-2xl border border-slate-800 space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-slate-300">Quantité (variante active) :</span>
@@ -201,12 +210,6 @@
                 <span id="quantitePanier" class="text-sm font-extrabold text-white px-2">1</span>
                 <button type="button" onclick="modifierQuantite(1)" class="w-8 h-8 rounded-lg bg-slate-800 text-[#d4af37] font-extrabold">+</button>
               </div>
-            </div>
-
-            <!-- Remise automatique : 1% à partir de 10 articles, 2% à partir de 50 articles (max 2%) -->
-            <div class="p-2.5 rounded-xl bg-slate-950/90 border border-[#d4af37]/30 flex items-center justify-between text-[11px]">
-              <span id="badgePalierRemise" class="font-bold text-[#d4af37]">Remise volume : 10+ (-1%) • 50+ (-2%)</span>
-              <span id="montantRemiseVolume" class="font-extrabold text-emerald-400">-0 FCFA</span>
             </div>
 
             <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
@@ -358,6 +361,8 @@
       customsHandlingPerKg: 1000
     };
 
+    const API_CACHE_TTL_MS = 15 * 60 * 1000;
+
     function escapeHtml(str) {
       return String(str ?? "")
         .replace(/&/g, "&amp;")
@@ -371,10 +376,19 @@
       return escapeHtml(str);
     }
 
-    function obtenirRemiseVolume(totalArticles) {
-      if (totalArticles >= 50) return { pourcent: 2, palier: 50 };
-      if (totalArticles >= 10) return { pourcent: 1, palier: 10 };
-      return { pourcent: 0, palier: 0 };
+    function verifierLogoApp() {
+      const logo = document.getElementById('logoApp');
+      const fb = document.getElementById('logoFallback');
+      if (!logo) return;
+      if (logo.complete) {
+        if (logo.naturalWidth > 0) {
+          logo.classList.remove('hidden');
+          if (fb) fb.classList.add('hidden');
+        } else {
+          logo.classList.add('hidden');
+          if (fb) fb.classList.remove('hidden');
+        }
+      }
     }
 
     const COLOR_MAP = [
@@ -780,7 +794,7 @@
 
     window.calculerTotal = function() {
       if (!window.produitCourant) {
-        return { unitaire: 0, sousTotalBrut: 0, remisePourcent: 0, remiseMontant: 0, sousTotal: 0, transport: 0, douane: 0, total: 0, poidsKg: 0, poidsGr: 0, articles: [] };
+        return { unitaire: 0, sousTotal: 0, transport: 0, douane: 0, total: 0, poidsKg: 0, poidsGr: 0, articles: [] };
       }
       const p = window.produitCourant;
       const devise = p.devise || "FCFA";
@@ -813,13 +827,9 @@
         }];
       }
 
-      const sousTotalBrut = lignes.reduce((sum, l) => sum + (l.prix * l.quantite), 0);
+      const sousTotal = lignes.reduce((sum, l) => sum + (l.prix * l.quantite), 0);
       const poidsTotalGr = lignes.reduce((sum, l) => sum + (l.poidsGr * l.quantite), 0);
       const totalArticles = lignes.reduce((sum, l) => sum + l.quantite, 0);
-
-      const remiseInfo = obtenirRemiseVolume(totalArticles);
-      const remiseMontant = Math.round(sousTotalBrut * (remiseInfo.pourcent / 100));
-      const sousTotal = Math.max(0, sousTotalBrut - remiseMontant);
 
       const { poidsNetGr, poidsReelKg, poidsFacturableKg } = calculerPoidsChargeableKg(p, poidsTotalGr, totalArticles);
 
@@ -836,16 +846,6 @@
       const prixAffiche = window.varianteSelectionnee?.prix || lignes[0]?.prix || 0;
       document.getElementById('prixPromo').innerText = `${prixAffiche.toLocaleString('fr-FR')} ${devise}`;
 
-      const badgePalier = document.getElementById('badgePalierRemise');
-      const montantRemiseEl = document.getElementById('montantRemiseVolume');
-      if (remiseInfo.pourcent > 0) {
-        badgePalier.innerText = `🎉 Remise active (-${remiseInfo.pourcent}%) • ${totalArticles.toLocaleString('fr-FR')} art. (palier ${remiseInfo.palier}+)`;
-        montantRemiseEl.innerText = `-${remiseMontant.toLocaleString('fr-FR')} ${devise}`;
-      } else {
-        badgePalier.innerText = `Remise volume (${totalArticles.toLocaleString('fr-FR')} art.) : 10+ (-1%) • 50+ (-2%)`;
-        montantRemiseEl.innerText = `-0 ${devise}`;
-      }
-
       document.getElementById('poidsTotalCalcul').innerText = `${Math.round(poidsNetGr).toLocaleString('fr-FR')} g (${poidsReelKg.toFixed(2)} kg)`;
       document.getElementById('detailTarifKg').innerText = `${poidsFacturableKg.toFixed(2)} kg`;
       document.getElementById('sousTotalArticles').innerText = `${sousTotal.toLocaleString('fr-FR')} ${devise}`;
@@ -855,9 +855,6 @@
 
       return {
         unitaire: prixAffiche,
-        sousTotalBrut,
-        remisePourcent: remiseInfo.pourcent,
-        remiseMontant,
         sousTotal,
         transport,
         douane,
@@ -901,8 +898,6 @@
         articlesCommandes: calculDetails.articles,
         varianteSku: window.varianteSelectionnee ? window.varianteSelectionnee.sku : (p.sku || ""),
         prixUnitaire: calculDetails.unitaire,
-        remisePourcent: calculDetails.remisePourcent,
-        remiseMontant: calculDetails.remiseMontant,
         sousTotalArticles: calculDetails.sousTotal,
         fraisTransport: calculDetails.transport,
         fraisDouane: calculDetails.douane,
@@ -990,12 +985,140 @@
       return null;
     }
 
-    function produitCompletDansCache(p) {
-      if (!p || typeof p !== "object") return false;
-      const hasName = Boolean(p.nom || p.title || p.name);
-      const hasPrice = Number(p.prixPromo ?? p.prix ?? p.price ?? 0) > 0;
-      const hasMedia = Boolean(p.image || p.imageUrl || p.photo || p.img || p.video);
-      return hasName && hasPrice && hasMedia;
+    function lireCacheApiDetail(pid) {
+      if (!pid) return null;
+      const cacheKey = `dakpro_api_detail_${pid}`;
+      for (const store of [sessionStorage, localStorage]) {
+        try {
+          const raw = store.getItem(cacheKey);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.ts && (Date.now() - parsed.ts) < API_CACHE_TTL_MS && parsed.data) {
+            return parsed.data;
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function ecrireCacheApiDetail(pid, data) {
+      if (!pid || !data) return;
+      const cacheKey = `dakpro_api_detail_${pid}`;
+      const payload = JSON.stringify({ ts: Date.now(), data });
+      try { sessionStorage.setItem(cacheKey, payload); } catch (e) {}
+      try { localStorage.setItem(cacheKey, payload); } catch (e) {}
+    }
+
+    function fusionnerDonneesApiDetail(produitBase, rawApi) {
+      const apiData = (rawApi && typeof rawApi === "object")
+        ? (rawApi.data && typeof rawApi.data === "object" ? rawApi.data : rawApi)
+        : {};
+
+      const base = produitBase || {};
+      const prixDakpro = Number(base.prixPromo ?? base.prix ?? base.prixNormal ?? 0) || 0;
+
+      const moqReel = Number(apiData.moq ?? apiData.minOrderQty ?? apiData.minimumOrderQuantity ?? base.moq ?? 0) || 0;
+      const paliersBruts = apiData.tiers || apiData.priceTiers || apiData.wholesalePrices || apiData.ladderPrice || base.paliers || null;
+
+      const apiVariants = apiData.variants || apiData.variantes || apiData.variantList || apiData.skus || [];
+      const mergedVariants = Array.isArray(apiVariants) && apiVariants.length > 0
+        ? apiVariants.map((v, idx) => {
+            const existing = Array.isArray(base.variantes) ? base.variantes[idx] : null;
+            return {
+              ...v,
+              prixPromo: existing && Number(existing.prixPromo ?? existing.prix) > 0
+                ? Number(existing.prixPromo ?? existing.prix)
+                : (prixDakpro > 0 ? prixDakpro : Number(v.prixPromo ?? v.prix ?? v.price ?? 0))
+            };
+          })
+        : (base.variantes || base.variants || []);
+
+      return {
+        ...base,
+        nom: base.nom || base.title || apiData.productNameEn || apiData.productName || apiData.title || apiData.nom || 'Article DAKPROÉLITE',
+        description: base.description || apiData.description || apiData.productDesc || apiData.desc || 'Article importé de haute qualité, disponible en plusieurs coloris et tailles.',
+        categorie: base.categorie || base.category || apiData.categoryName || apiData.categorie || '',
+        image: base.image || base.imageUrl || apiData.productImage || apiData.image || apiData.bigImage || '',
+        prixPromo: prixDakpro > 0 ? prixDakpro : (Number(apiData.prixPromo ?? apiData.prix ?? apiData.sellPrice ?? 0) || 0),
+        poids: base.poids ?? base.weight ?? apiData.productWeight ?? apiData.packingWeight ?? apiData.weight ?? '',
+        stock: apiData.stock ?? apiData.inventory ?? apiData.warehouseInventoryNum ?? base.stock ?? null,
+        variantes: mergedVariants,
+        moq: moqReel > 0 ? moqReel : null,
+        paliersApi: paliersBruts
+      };
+    }
+
+    function afficherInfosGrossisteDisponibles(p) {
+      const bloc = document.getElementById('blocInfosGrossiste');
+      const moqBadge = document.getElementById('infoMoqBadge');
+      const paliersEl = document.getElementById('listePaliersApi');
+      if (!bloc || !moqBadge || !paliersEl) return;
+
+      const moq = Number(p?.moq || 0);
+      let paliersListe = [];
+
+      if (Array.isArray(p?.paliersApi)) {
+        paliersListe = p.paliersApi.map((item) => {
+          if (typeof item === "string" || typeof item === "number") return String(item);
+          if (item && typeof item === "object") {
+            const qte = item.minQty ?? item.qty ?? item.quantity ?? item.min ?? "";
+            const prix = item.price ?? item.unitPrice ?? item.amount ?? "";
+            if (qte && prix) return `${qte}+ : ${prix}`;
+            if (prix) return `${prix}`;
+          }
+          return "";
+        }).filter(Boolean);
+      }
+
+      if (moq > 0) {
+        moqBadge.innerText = `MOQ : ${moq} min.`;
+        moqBadge.classList.remove('hidden');
+      } else {
+        moqBadge.innerText = '';
+        moqBadge.classList.add('hidden');
+      }
+
+      if (paliersListe.length > 0) {
+        paliersEl.innerHTML = paliersListe.map(txt =>
+          `<span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 font-semibold">${escapeHtml(txt)}</span>`
+        ).join('');
+      } else {
+        paliersEl.innerHTML = '';
+      }
+
+      if (moq > 0 || paliersListe.length > 0) {
+        bloc.classList.remove('hidden');
+      } else {
+        bloc.classList.add('hidden');
+      }
+    }
+
+    async function synchroniserDetailApiSiDisponible(produitBase, produitId) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const pid = urlParams.get('pid') || produitBase?.pid || produitBase?.cjPid || produitBase?.productId || produitId;
+      if (!pid) return;
+
+      const cachedApi = lireCacheApiDetail(pid);
+      if (cachedApi) {
+        window.produitCourant = fusionnerDonneesApiDetail(window.produitCourant || produitBase, cachedApi);
+        afficherDonneesProduit(window.produitCourant);
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/cj?action=detail&pid=${encodeURIComponent(pid)}`, {
+          headers: { "Accept": "application/json" }
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (!json) return;
+
+        ecrireCacheApiDetail(pid, json);
+        window.produitCourant = fusionnerDonneesApiDetail(window.produitCourant || produitBase, json);
+        afficherDonneesProduit(window.produitCourant);
+      } catch (e) {
+        // Silencieux : les données Firebase / cache restent actives sans perturber la fiche
+      }
     }
 
     async function chargerProduitDynamique() {
@@ -1011,10 +1134,8 @@
           window.produitIdCourant = String(transmitted.id);
         }
         afficherDonneesProduit(window.produitCourant);
-        // Économie de bande passante : si les données essentielles sont déjà en cache/session, on évite une lecture Firebase complète
-        if (produitCompletDansCache(transmitted)) {
-          return;
-        }
+        await synchroniserDetailApiSiDisponible(window.produitCourant, window.produitIdCourant);
+        return;
       }
 
       if (!produitId && !transmitted) {
@@ -1039,6 +1160,7 @@
             allImages: dbProduct.allImages || transmitted?.allImages || []
           };
           afficherDonneesProduit(window.produitCourant);
+          await synchroniserDetailApiSiDisponible(window.produitCourant, produitId);
         } else if (!transmitted) {
           afficherToast("Produit introuvable dans le catalogue.");
         }
@@ -1182,6 +1304,8 @@
         elPrixNormal.innerText = `${pNormal.toLocaleString('fr-FR')} ${devise}`;
         elPrixNormal.classList.remove('hidden');
       }
+
+      afficherInfosGrossisteDisponibles(p);
 
       window.variantesCourantes = extraireVariantes(p);
       window.varianteSelectionnee = window.variantesCourantes[0] || null;
@@ -1394,10 +1518,15 @@
       }
     };
 
-    if (document.readyState === 'loading') {
-      window.addEventListener('DOMContentLoaded', chargerProduitDynamique);
-    } else {
+    function initialiserPage() {
+      verifierLogoApp();
       chargerProduitDynamique();
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initialiserPage);
+    } else {
+      initialiserPage();
     }
   </script>
 
