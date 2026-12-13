@@ -689,7 +689,7 @@ placeholder="Rechercher des produits...">
 <span class="install-app-icon">📥</span>
 <div class="install-app-text">
 <h4 data-i18n="installAppTitle">Installer DAKPROÉLITE</h4>
-<p data-i18n="installAppDesc">Accédez rapidement à la marketplace.</p>
+<p data-i18n="installAppDesc">Accédez plus rapidement à la marketplace.</p>
 </div>
 </div>
 <button type="button" class="btn-install-app" id="btnInstallApp">
@@ -748,7 +748,7 @@ placeholder="Rechercher des produits...">
 <section class="amazon-section" style="background:transparent;box-shadow:none;padding:0">
 <div class="amazon-section-title" style="background:#fff;padding:10px 12px;border-radius:10px 10px 0 0;margin-bottom:0">
 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-<span data-i18n="fullCatalog">📦 Catalogue</span>
+<span data-i18n="fullCatalog">📦 Catalogue &amp; Catégories</span>
 <span id="activeCategoryBadge"></span>
 </div>
 <small id="catalogCountInfo"></small>
@@ -762,18 +762,18 @@ Voir plus (+14)
 </div>
 </section>
 
-<!-- 6. PANNEAU VIDÉO DÉROULANT HORIZONTAL (À LA PLACE DES PRODUITS SPONSORISÉS) -->
+<!-- 6. PANNEAU VIDÉO DÉROULANT HORIZONTAL -->
 <section class="video-banner-container" id="videoBannerSection" aria-label="Bannière vidéo">
 <div class="video-banner-track" id="videoBannerTrack">
 <div class="video-banner-empty">Chargement des vidéos...</div>
 </div>
 </section>
 
-<!-- 7. PRODUITS SPONSORISÉS DÉROULANTS (À LA PLACE DU PANNEAU VIDÉO EN BAS) -->
+<!-- 7. PRODUITS SPONSORISÉS DÉROULANTS -->
 <section class="amazon-section sponsored-section">
 <div class="amazon-section-title">
 <span data-i18n="sponsoredTitle">⭐ Produits sponsorisés</span>
-<small>Glisser ← / → • Allure très douce</small>
+<small data-i18n="swipeHint">Glisser ← / →</small>
 </div>
 <div id="carouselRelated"></div>
 </section>
@@ -845,7 +845,7 @@ Bienvenue sur DAKPROÉLITE !
 
 <script>
 /* VERSION DE CACHE & NETTOYAGE DES ANCIENS CACHES / WORKER */
-const INDEX_CACHE_VERSION = "2026-12-03-r2-v8";
+const INDEX_CACHE_VERSION = "2026-12-03-r2-v9";
 
 function purgeLegacyCachesOnVersionChange(){
 try{
@@ -1155,6 +1155,7 @@ let bannerManualPaused=false;
 let bannerSlideCount=0;
 let categoryRevealTimers=[];
 let renderedCategoryKey="";
+let renderedCategoryLang="";
 
 function getCategoryIcon(name){
 const n=String(name||"").toLowerCase();
@@ -1364,6 +1365,58 @@ try{
 currentLang=localStorage.getItem("dakpro_lang")||"fr";
 }catch(e){}
 
+/* TRADUCTION DYNAMIQUE AVEC CACHE (ANNONCE, CATÉGORIES, TITRES & DESCRIPTIONS) */
+const dynamicTranslationMemory = new Map();
+
+function hashTextKey(str){
+let h=0;
+const s=String(str||"");
+for(let i=0;i<s.length;i++){
+h=((h<<5)-h)+s.charCodeAt(i);
+h|=0;
+}
+return String(h);
+}
+
+async function translateDynamicText(text,targetLang){
+const clean=formatCleanText(text);
+if(!clean||!targetLang||targetLang==="fr")return clean;
+
+const memKey=`${targetLang}::${clean}`;
+if(dynamicTranslationMemory.has(memKey)){
+return dynamicTranslationMemory.get(memKey);
+}
+
+const storageKey=`dakpro_tr_${targetLang}_${hashTextKey(clean)}`;
+try{
+const cached=sessionStorage.getItem(storageKey)||localStorage.getItem(storageKey);
+if(cached){
+dynamicTranslationMemory.set(memKey,cached);
+return cached;
+}
+}catch(e){}
+
+try{
+const url=`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(clean)}`;
+const res=await fetch(url);
+if(!res.ok)return clean;
+const data=await res.json();
+const translated=Array.isArray(data?.[0])
+?data[0].map(part=>part?.[0]||"").join("").trim()
+:clean;
+
+const result=translated||clean;
+dynamicTranslationMemory.set(memKey,result);
+try{
+sessionStorage.setItem(storageKey,result);
+localStorage.setItem(storageKey,result);
+}catch(e){}
+return result;
+}catch(e){
+return clean;
+}
+}
+
 function escapeHTML(value){
 return String(value??"")
 .replace(/&/g,"&amp;")
@@ -1490,6 +1543,49 @@ btn.classList.remove("is-paused");
 }
 }
 
+async function translateRenderedCardsAndCategories(lang){
+if(!lang||lang==="fr")return;
+
+const catButtons=document.querySelectorAll("#catMenu .cat-btn");
+for(const btn of catButtons){
+const rawCat=(btn.dataset.category||"").trim();
+const labelSpan=btn.querySelector(".cat-label");
+if(!rawCat||!labelSpan)continue;
+const translatedCat=await translateDynamicText(rawCat,lang);
+if(currentLang===lang && translatedCat){
+labelSpan.textContent=translatedCat;
+}
+}
+
+const badgeCat=document.getElementById("clearCatFilterBtn");
+if(badgeCat && badgeCat.dataset.rawCat){
+const translatedBadge=await translateDynamicText(badgeCat.dataset.rawCat,lang);
+if(currentLang===lang && translatedBadge){
+badgeCat.firstChild.nodeValue=translatedBadge+" ";
+}
+}
+
+const titleEls=document.querySelectorAll(".card h3[data-raw-title]");
+for(const el of titleEls){
+const rawTitle=el.dataset.rawTitle||"";
+if(!rawTitle)continue;
+const translatedTitle=await translateDynamicText(rawTitle,lang);
+if(currentLang===lang && translatedTitle){
+el.textContent=translatedTitle;
+}
+}
+
+const descEls=document.querySelectorAll(".card .description-complete[data-raw-desc]");
+for(const el of descEls){
+const rawDesc=el.dataset.rawDesc||"";
+if(!rawDesc)continue;
+const translatedDesc=await translateDynamicText(rawDesc,lang);
+if(currentLang===lang && translatedDesc){
+el.textContent=translatedDesc;
+}
+}
+}
+
 function setLanguage(lang){
 if(!translations[lang])return;
 currentLang=lang;
@@ -1520,7 +1616,11 @@ renderVideoBanner(cachedVideoBannersData);
 if(window.allProductsData.length){
 filterProducts();
 renderCarousels(window.allProductsData);
+}else{
+buildCategories();
 }
+
+translateRenderedCardsAndCategories(lang);
 }
 
 document.getElementById("langMainBtn")?.addEventListener("click",e=>{
@@ -1657,7 +1757,7 @@ currentCat="";
 const nextKey=categories.join("|");
 const existingButtons=[...menu.querySelectorAll(".cat-btn")];
 
-if(nextKey===renderedCategoryKey && existingButtons.length===categories.length){
+if(nextKey===renderedCategoryKey && renderedCategoryLang===currentLang && existingButtons.length===categories.length){
 existingButtons.forEach(btn=>{
 btn.classList.toggle("active",normalizeCatName(btn.dataset.category||"")===normalizeCatName(currentCat));
 });
@@ -1666,11 +1766,12 @@ return;
 
 clearCategoryTimers();
 renderedCategoryKey=nextKey;
+renderedCategoryLang=currentLang;
 
 menu.innerHTML=categories.map(category=>{
 const isActive=normalizeCatName(category)===normalizeCatName(currentCat)?"active":"";
 return `<button type="button" class="cat-btn ${isActive}" data-category="${escapeHTML(category)}">
-${getCategoryIcon(category)} ${escapeHTML(category)}
+<span>${getCategoryIcon(category)}</span> <span class="cat-label">${escapeHTML(category)}</span>
 </button>`;
 }).join("");
 
@@ -1707,6 +1808,10 @@ button.classList.add("cat-visible");
 },idx*90);
 categoryRevealTimers.push(timer);
 });
+
+if(currentLang!=="fr"){
+translateRenderedCardsAndCategories(currentLang);
+}
 }
 
 function getActiveVisibleLimit(){
@@ -1774,10 +1879,13 @@ const image=getProductImage(product);
 const flashSlides=options.flash?getFlashSlides(product):[];
 const isFewVariants=flashSlides.length>1&&flashSlides.length<=4;
 
-const productName=product.nom||product.title||product.name||"Article";
-const description=getLocalizedText(product,"description",currentLang);
-const shortDesc=String(description).length>70?
-String(description).substring(0,70)+"...":String(description);
+const productName=formatCleanText(product.nom||product.title||product.name||"Article");
+const explicitLocalizedDesc=currentLang!=="fr"&&product["description_"+currentLang]?String(product["description_"+currentLang]).trim():"";
+const rawDescription=explicitLocalizedDesc||(product.description||product.texte||product.text||"");
+const cleanDesc=formatCleanText(rawDescription);
+const shortDesc=cleanDesc.length>70?cleanDesc.substring(0,70)+"...":cleanDesc;
+const fallbackDesc=translations[currentLang]?.selectedArticle||"Article sélectionné sur DAKPROÉLITE.";
+const displayedDesc=shortDesc||fallbackDesc;
 
 const priceVal=parseFloat(product.prix??product.price??0);
 const promoVal=parseFloat(product.prixPromo??product.promoPrice??0);
@@ -1788,6 +1896,8 @@ const oldPrice=hasPromo?`<span class="price-old">${formatPrice(priceVal)}</span>
 const id=escapeHTML(product.id||"");
 const link=getProductLink(product);
 const safeName=escapeHTML(productName);
+const needsDynamicTitleTranslate=currentLang!=="fr"&&!(product["nom_"+currentLang]||product["title_"+currentLang]);
+const needsDynamicDescTranslate=currentLang!=="fr"&&!explicitLocalizedDesc&&Boolean(cleanDesc);
 
 const flashClass=options.flash?"flash-product":"";
 
@@ -1835,9 +1945,9 @@ ${flashVariantsBlock}
 <div class="market-tags">
 <span class="tag-express">DAKPROÉLITE</span>
 </div>
-<h3>${safeName}</h3>
-<div class="description-complete">
-${escapeHTML(shortDesc||translations[currentLang].selectedArticle)}
+<h3 ${needsDynamicTitleTranslate?`data-raw-title="${escapeHTML(productName)}"`:""}>${safeName}</h3>
+<div class="description-complete" ${needsDynamicDescTranslate?`data-raw-desc="${escapeHTML(displayedDesc)}"`:""}>
+${escapeHTML(displayedDesc)}
 </div>
 </div>
 
@@ -2014,8 +2124,8 @@ track.innerHTML=`
 <div class="banner-slide-inner">
 <img src="https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png" alt="DAKPROÉLITE">
 <div class="banner-content">
-<h3>DAKPROÉLITE • Panneau Publicitaire</h3>
-<p>Aucune affiche image active dans Firebase (bannieres) ou accès en attente.</p>
+<h3>DAKPROÉLITE • Marketplace Internationale</h3>
+<p>Chargement des affiches publicitaires...</p>
 </div>
 </div>
 </div>`;
@@ -2156,7 +2266,7 @@ const validVideos=Array.isArray(videos)
 section.style.display="block";
 
 if(!validVideos.length){
-track.innerHTML=`<div class="video-banner-empty">Aucune bannière vidéo active dans Firebase (bannieres) ou accès en attente.</div>`;
+track.innerHTML=`<div class="video-banner-empty">Chargement des vidéos...</div>`;
 return;
 }
 
@@ -2270,6 +2380,9 @@ sponsoredContainer.innerHTML=`<div class="empty-message">Aucun produit disponibl
 }
 
 startFlashVariantRotation();
+if(currentLang!=="fr"){
+translateRenderedCardsAndCategories(currentLang);
+}
 }
 
 /* CATALOGUE GÉNÉRAL (PAR LOTS DE 14, ISOLÉ PAR CATÉGORIE) */
@@ -2289,13 +2402,16 @@ const canFetchMoreGlobal=!currentCat && !(document.getElementById("searchBar")?.
 
 if(badgeEl){
 if(currentCat){
-badgeEl.innerHTML=`<button type="button" class="active-filter-pill" id="clearCatFilterBtn" title="Tout afficher">${escapeHTML(currentCat)} ✕</button>`;
+badgeEl.innerHTML=`<button type="button" class="active-filter-pill" id="clearCatFilterBtn" data-raw-cat="${escapeHTML(currentCat)}" title="Tout afficher">${escapeHTML(currentCat)} ✕</button>`;
 document.getElementById("clearCatFilterBtn")?.addEventListener("click",()=>{
 currentCat="";
 catalogVisibleCount=BATCH_SIZE;
 document.querySelectorAll("#catMenu .cat-btn").forEach(b=>b.classList.remove("active"));
 filterProducts();
 });
+if(currentLang!=="fr"){
+translateRenderedCardsAndCategories(currentLang);
+}
 }else{
 badgeEl.innerHTML="";
 }
@@ -2368,6 +2484,9 @@ const visibleLimit=getActiveVisibleLimit();
 const visibleList=list.slice(0,visibleLimit);
 container.innerHTML=visibleList.map(product=>generateCardHTML(product)).join("");
 updateLoadMoreButton(list.length);
+if(currentLang!=="fr"){
+translateRenderedCardsAndCategories(currentLang);
+}
 }
 
 /* CHARGEMENT PROGRESSIF FIREBASE : publications PAR LOTS DE 14 */
@@ -2529,20 +2648,40 @@ const title=document.getElementById("fayaBuzzTitle");
 const text=document.getElementById("fayaBuzzText");
 if(!title||!text)return;
 
+const fallbackTitle=translations[currentLang]?.officialAnnouncement||"⚡ Annonce Officielle";
+const fallbackText=translations[currentLang]?.welcomeText||"Bienvenue sur DAKPROÉLITE !";
+
 if(!data||data.actif===false){
-title.textContent=translations[currentLang].officialAnnouncement;
-text.textContent=translations[currentLang].welcomeText;
+title.textContent=fallbackTitle;
+text.textContent=fallbackText;
 return;
 }
 
-const rawTitle=getLocalizedText(data,"titre",currentLang);
-const rawText=getLocalizedText(data,"texte",currentLang)||data.texte||"";
+const explicitTitle=currentLang!=="fr"&&data["titre_"+currentLang]?data["titre_"+currentLang]:"";
+const explicitText=currentLang!=="fr"&&(data["texte_"+currentLang]||data["description_"+currentLang])?(data["texte_"+currentLang]||data["description_"+currentLang]):"";
 
-const cleanTitle=formatCleanText(rawTitle)||translations[currentLang].officialAnnouncement;
-const cleanText=formatCleanText(rawText)||translations[currentLang].welcomeText;
+const rawTitle=explicitTitle||data.titre||data.title||data.nom||"";
+const rawText=explicitText||data.texte||data.text||data.description||"";
+
+const cleanTitle=formatCleanText(rawTitle)||fallbackTitle;
+const cleanText=formatCleanText(rawText)||fallbackText;
 
 title.textContent=cleanTitle;
 text.textContent=cleanText;
+
+if(currentLang!=="fr"){
+const targetLang=currentLang;
+if(!explicitTitle && cleanTitle){
+translateDynamicText(cleanTitle,targetLang).then(tr=>{
+if(currentLang===targetLang && tr)title.textContent=tr;
+});
+}
+if(!explicitText && cleanText){
+translateDynamicText(cleanText,targetLang).then(tr=>{
+if(currentLang===targetLang && tr)text.textContent=tr;
+});
+}
+}
 }
 
 function loadAnnouncement(){
