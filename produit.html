@@ -267,7 +267,7 @@
                 <span id="fraisTransportCalcul" class="font-bold text-sky-400">0 FCFA</span>
               </div>
               <div class="flex items-center justify-between text-slate-300">
-                <span><span data-i18n="customsFeeLabel">Douane / Dédouanement :</span>
+                <span><span data-i18n="customsFeeLabel">Douane / Dédouanement :</span></span>
                 <span id="fraisDouaneCalcul" class="font-bold text-amber-300">0 FCFA</span>
               </div>
             </div>
@@ -409,33 +409,55 @@
 
     const R2_BASE_URL = "https://pub-540cb77467cc4ec1b4a6326433f9bc00.r2.dev";
     const R2_CATALOG_URL = `${R2_BASE_URL}/catalog/index.json`;
+    const R2_CATALOG_TTL_MS = 15 * 60 * 1000;
     const FALLBACK_LOGO = "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
 
+    function extractMediaString(source) {
+      if (!source) return "";
+      if (typeof source === "string") return source.trim();
+      if (typeof source === "object") {
+        const cand = source.r2Key || source.key || source.image || source.imageUrl || source.url || source.img || source.src || source.path || source.thumbnail || source.bigImage || source.variantImage || "";
+        return typeof cand === "string" ? cand.trim() : "";
+      }
+      return "";
+    }
+
     function resolveR2Url(source) {
-      if (!source || typeof source !== "string") return "";
-      const raw = source.trim();
+      const raw = extractMediaString(source);
       if (!raw) return "";
       if (raw.startsWith("data:") || raw.startsWith("blob:")) return raw;
       if (raw.startsWith(`${R2_BASE_URL}/`) || raw.includes("i.postimg.cc")) return raw;
       if (raw.startsWith("http://") || raw.startsWith("https://")) {
         const idx = raw.indexOf("publications/");
         if (idx !== -1) return `${R2_BASE_URL}/${raw.slice(idx).replace(/^\/+/, "")}`;
+        const vIdx = raw.indexOf("variantes/");
+        if (vIdx !== -1) return `${R2_BASE_URL}/${raw.slice(vIdx).replace(/^\/+/, "")}`;
         return raw;
       }
-      if (raw.startsWith("publications/") || raw.startsWith("bannieres/") || raw.startsWith("catalog/")) {
-        return `${R2_BASE_URL}/${raw.replace(/^\/+/, "")}`;
+      const clean = raw.replace(/^\/+/, "");
+      if (clean.startsWith("publications/") || clean.startsWith("bannieres/") || clean.startsWith("catalog/") || clean.startsWith("variantes/") || clean.startsWith("produits/")) {
+        return `${R2_BASE_URL}/${clean}`;
       }
-      return raw;
+      return `${R2_BASE_URL}/publications/${clean}`;
+    }
+
+    function isLogoUrl(url) {
+      if (!url) return true;
+      return url.includes("file-00000000ca8872438c17222eb828bc0c.png") || url === FALLBACK_LOGO;
     }
 
     window.handleProductImgError = function(imgEl) {
       if (!imgEl) return;
-      const fb = imgEl.dataset.fallbackSrc || "";
-      if (fb && imgEl.src !== fb) {
-        imgEl.dataset.fallbackSrc = "";
-        imgEl.src = fb;
-        return;
+      const fbList = (imgEl.dataset.fallbacks || "").split("||").filter(Boolean);
+      while (fbList.length > 0) {
+        const nextUrl = fbList.shift();
+        if (nextUrl && imgEl.src !== nextUrl) {
+          imgEl.dataset.fallbacks = fbList.join("||");
+          imgEl.src = nextUrl;
+          return;
+        }
       }
+      imgEl.dataset.fallbacks = "";
       if (imgEl.src !== FALLBACK_LOGO) {
         imgEl.src = FALLBACK_LOGO;
       }
@@ -824,12 +846,32 @@
       return { couleurExacte: 'Couleur modèle', couleurHex: '#d4af37' };
     }
 
+    function collecterCandidatsImagesProduit(p) {
+      if (!p || typeof p !== "object") return [];
+      const rawCandidates = [
+        p.r2Key, p.image, p.imageUrl, p.bigImage, p.photo, p.img, p.thumbnail, p.cover,
+        ...(Array.isArray(p.images) ? p.images : []),
+        ...(Array.isArray(p.gallery) ? p.gallery : []),
+        ...(Array.isArray(p.photos) ? p.photos : [])
+      ];
+      const resolved = [];
+      const seen = new Set();
+      for (const c of rawCandidates) {
+        const u = resolveR2Url(c);
+        if (u && !isLogoUrl(u) && !seen.has(u)) {
+          seen.add(u);
+          resolved.push(u);
+        }
+      }
+      return resolved;
+    }
+
     function extraireVariantes(p) {
       const source = p.variantes || p.variants || p.variantList || p.skus || p.stanProducts || [];
       const list = [];
       const entries = Array.isArray(source) ? source : (source && typeof source === 'object' ? Object.values(source) : []);
-      const rawMainImg = p.r2Key || p.image || p.imageUrl || p.bigImage || p.photo || p.img || '';
-      const mainImg = resolveR2Url(rawMainImg);
+      const mainImages = collecterCandidatsImagesProduit(p);
+      const mainImg = mainImages[0] || "";
       const fallbackPrix = Number(p.prixPromo) || Number(p.prix) || Number(p.sellPrice) || Number(p.prixNormal) || 0;
       const fallbackPoids = parserPoidsEnGrammes(p.poids ?? p.weight ?? p.productWeight ?? p.packingWeight) || estimerPoidsSecuriteGrammes(p);
       const fallbackStock = p.stock ?? p.quantiteStock ?? p.inventory ?? p.qte ?? null;
@@ -837,29 +879,32 @@
       entries.forEach((v, idx) => {
         if (typeof v === 'string' && v.trim()) {
           const col = detecterCouleurExacte(p.nom || p.title || '', '');
-          const rawUrl = v.trim();
+          const img = resolveR2Url(v.trim()) || mainImg;
+          const fallbacks = mainImages.filter(u => u !== img);
           list.push({
-            id: `var_${idx}`, nom: `Modèle ${idx + 1}`, description: '',
+            id: `var_${idx}`, nom: `Variante ${idx + 1}`, description: '',
             couleurExacte: col.couleurExacte, couleurHex: col.couleurHex, taille: '',
-            sku: p.sku || '', image: resolveR2Url(rawUrl), fallbackImage: rawUrl,
+            sku: p.sku || '', image: img || FALLBACK_LOGO, fallbacks,
             prix: fallbackPrix, poidsGr: fallbackPoids, stock: fallbackStock
           });
         } else if (v && typeof v === 'object') {
-          const rawUrl = v.r2Key || v.image || v.imageUrl || v.url || v.img || v.variantImage || v.bigImage || rawMainImg || '';
+          const rawUrl = extractMediaString(v) || mainImg;
           const img = resolveR2Url(rawUrl) || mainImg;
+          const vImgs = Array.isArray(v.images) ? v.images.map(resolveR2Url).filter(Boolean) : [];
+          const fallbacks = [...vImgs, ...mainImages].filter((u, i, arr) => u && u !== img && !isLogoUrl(u) && arr.indexOf(u) === i);
           const prixVar = Number(v.prixPromo ?? v.prix ?? v.price ?? v.variantSellPrice ?? fallbackPrix) || 0;
           const poidsVar = parserPoidsEnGrammes(v.poids ?? v.weight ?? v.variantWeight) || fallbackPoids;
           const stockVar = v.stock ?? v.quantiteStock ?? v.inventory ?? v.qte ?? fallbackStock;
           const explicitColor = v.couleur || v.color || v.variantColor || '';
           const explicitSize = v.taille || v.size || v.variantSize || '';
-          const nomAffiche = getTranslatedField(v, 'nom') || v.variantNameEn || v.variantName || [explicitColor, explicitSize].filter(Boolean).join(' - ') || `Modèle ${idx + 1}`;
+          const nomAffiche = getTranslatedField(v, 'nom') || v.variantNameEn || v.variantName || [explicitColor, explicitSize].filter(Boolean).join(' - ') || `Variante ${idx + 1}`;
           const colInfo = detecterCouleurExacte(`${nomAffiche} ${v.variantKey || ''}`, explicitColor);
           list.push({
             id: v.vid || v.id || `var_${idx}`, nom: nomAffiche,
             description: String(getTranslatedField(v, 'description') || v.details || v.note || '').trim(),
             couleurExacte: colInfo.couleurExacte, couleurHex: colInfo.couleurHex, taille: explicitSize,
             sku: v.sku || v.variantSku || p.sku || '',
-            image: img, fallbackImage: rawUrl !== img ? rawUrl : '',
+            image: img || FALLBACK_LOGO, fallbacks,
             prix: prixVar, poidsGr: poidsVar, stock: stockVar
           });
         }
@@ -870,7 +915,7 @@
         list.push({
           id: 'var_default', nom: p.variantName || 'Modèle Standard', description: '',
           couleurExacte: col.couleurExacte, couleurHex: col.couleurHex, taille: '',
-          sku: p.sku || '', image: mainImg, fallbackImage: rawMainImg !== mainImg ? rawMainImg : '',
+          sku: p.sku || '', image: mainImg, fallbacks: mainImages.slice(1),
           prix: fallbackPrix, poidsGr: fallbackPoids, stock: fallbackStock
         });
       }
@@ -1111,7 +1156,26 @@
 
     function fusionnerProduits(baseObj, extraObj) {
       if (!baseObj && !extraObj) return null;
-      return { ...(extraObj || {}), ...(baseObj || {}) };
+      const merged = { ...(baseObj || {}), ...(extraObj || {}) };
+      const bImgs = collecterCandidatsImagesProduit(baseObj);
+      const eImgs = collecterCandidatsImagesProduit(extraObj);
+      const bestImgs = [...eImgs, ...bImgs].filter((u, i, arr) => arr.indexOf(u) === i);
+      if (bestImgs.length > 0) {
+        merged.image = bestImgs[0];
+        if (!Array.isArray(merged.images) || merged.images.length === 0) merged.images = bestImgs;
+      }
+      const bVars = Array.isArray(baseObj?.variantes) ? baseObj.variantes : (Array.isArray(baseObj?.variants) ? baseObj.variants : []);
+      const eVars = Array.isArray(extraObj?.variantes) ? extraObj.variantes : (Array.isArray(extraObj?.variants) ? extraObj.variants : []);
+      if (eVars.length === 0 && bVars.length > 0) merged.variantes = bVars;
+      return merged;
+    }
+
+    function estProduitComplet(p) {
+      if (!p || typeof p !== "object") return false;
+      const hasTitle = Boolean(getTranslatedField(p, 'nom'));
+      const hasPrice = Number(p.prixPromo || p.prix || p.prixNormal || 0) > 0;
+      const hasImg = collecterCandidatsImagesProduit(p).length > 0;
+      return hasTitle && hasPrice && hasImg;
     }
 
     function trouverProduitTransmisOuCache(produitId) {
@@ -1157,20 +1221,38 @@
 
     async function chargerDepuisR2Catalogue(produitId) {
       if (!produitId) return null;
+      const cacheKey = "dakpro_r2_catalog_cache_v1";
+      let items = null;
+
       try {
-        const resp = await fetch(`${R2_CATALOG_URL}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
-        if (!resp.ok) return null;
-        const json = await resp.json();
-        const items = json?.items || json?.publications || json;
-        if (Array.isArray(items)) {
-          return items.find(it => String(it?.id || it?.key || "") === String(produitId)) || null;
-        }
-        if (items && typeof items === "object") {
-          if (items[produitId]) return { ...items[produitId], id: produitId };
-          const entry = Object.entries(items).find(([k, v]) => k === produitId || String(v?.id || "") === String(produitId));
-          if (entry) return { ...(entry[1] || {}), id: entry[1]?.id || entry[0] };
+        const cached = JSON.parse(sessionStorage.getItem(cacheKey) || localStorage.getItem(cacheKey) || "null");
+        if (cached && cached.ts && (Date.now() - cached.ts) < R2_CATALOG_TTL_MS && cached.items) {
+          items = cached.items;
         }
       } catch (e) {}
+
+      if (!items) {
+        try {
+          const resp = await fetch(R2_CATALOG_URL, { cache: "default" });
+          if (!resp.ok) return null;
+          const json = await resp.json();
+          items = json?.items || json?.publications || json;
+          if (items) {
+            const payload = JSON.stringify({ ts: Date.now(), items });
+            try { sessionStorage.setItem(cacheKey, payload); } catch (e) {}
+            try { localStorage.setItem(cacheKey, payload); } catch (e) {}
+          }
+        } catch (e) { return null; }
+      }
+
+      if (Array.isArray(items)) {
+        return items.find(it => String(it?.id || it?.key || "") === String(produitId)) || null;
+      }
+      if (items && typeof items === "object") {
+        if (items[produitId]) return { ...items[produitId], id: produitId };
+        const entry = Object.entries(items).find(([k, v]) => k === produitId || String(v?.id || "") === String(produitId));
+        if (entry) return { ...(entry[1] || {}), id: entry[1]?.id || entry[0] };
+      }
       return null;
     }
 
@@ -1248,11 +1330,15 @@
 
       const img = document.getElementById('produitImage');
       const video = document.getElementById('produitVideo');
-      if (v.image && v.image !== lastLoadedMediaUrl) {
-        lastLoadedMediaUrl = v.image;
+      const mainImgs = collecterCandidatsImagesProduit(window.produitCourant || {});
+      const targetUrl = (v.image && !isLogoUrl(v.image)) ? v.image : (mainImgs[0] || v.image || FALLBACK_LOGO);
+      const fallbacks = [...(v.fallbacks || []), ...mainImgs].filter((u, i, arr) => u && u !== targetUrl && !isLogoUrl(u) && arr.indexOf(u) === i);
+
+      if (targetUrl && targetUrl !== lastLoadedMediaUrl) {
+        lastLoadedMediaUrl = targetUrl;
         video.classList.add('hidden');
-        img.dataset.fallbackSrc = v.fallbackImage || "";
-        img.src = v.image;
+        img.dataset.fallbacks = fallbacks.join("||");
+        img.src = targetUrl;
         img.classList.remove('hidden');
       }
 
@@ -1277,6 +1363,7 @@
         elPrixNormal.classList.remove('hidden');
       }
 
+      const mainImgs = collecterCandidatsImagesProduit(p);
       window.variantesCourantes = extraireVariantes(p);
       window.varianteSelectionnee = window.variantesCourantes[0] || null;
       const varContainer = document.getElementById('listeVariantes');
@@ -1287,12 +1374,14 @@
         varContainer.innerHTML = window.variantesCourantes.map((v, idx) => {
           const st = formaterStock(v.stock);
           const prixTxt = Number(v.prix) > 0 ? `${Number(v.prix).toLocaleString('fr-FR')} ${devise}` : '';
-          const fbAttr = v.fallbackImage ? ` data-fallback-src="${escapeAttr(v.fallbackImage)}"` : '';
+          const vImg = (!isLogoUrl(v.image) ? v.image : (mainImgs[idx % Math.max(1, mainImgs.length)] || mainImgs[0] || FALLBACK_LOGO));
+          const fbList = [...(v.fallbacks || []), ...mainImgs].filter((u, i, arr) => u && u !== vImg && !isLogoUrl(u) && arr.indexOf(u) === i);
+          const fbAttr = fbList.length ? ` data-fallbacks="${escapeAttr(fbList.join('||'))}"` : '';
           return `
             <div onclick="window.selectDpeVariant(${idx})" class="dpe-var-card flex-shrink-0 w-[192px] rounded-2xl bg-slate-950 border ${idx === 0 ? 'border-[#d4af37] ring-2 ring-[#d4af37]/40' : 'border-slate-700'} p-3 flex flex-col justify-between gap-2.5 cursor-pointer transition-all">
               <div class="space-y-1.5">
                 <div class="relative w-full h-32 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 flex items-center justify-center">
-                  ${v.image ? `<img src="${escapeAttr(v.image)}"${fbAttr} alt="${escapeAttr(v.nom)}" class="w-full h-full object-contain p-1" loading="${idx < 2 ? 'eager' : 'lazy'}" decoding="async" onerror="handleProductImgError(this)">` : ''}
+                  <img src="${escapeAttr(vImg)}"${fbAttr} alt="${escapeAttr(v.nom)}" class="w-full h-full object-contain p-1" loading="${idx < 2 ? 'eager' : 'lazy'}" decoding="async" onerror="handleProductImgError(this)">
                   <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-slate-950/90 border border-white/10 text-[9px] font-bold text-white flex items-center gap-1">
                     <span class="w-2 h-2 rounded-full inline-block" style="background:${escapeAttr(v.couleurHex)};"></span>
                     ${escapeHtml(v.couleurExacte)}
@@ -1322,8 +1411,8 @@
 
       const img = document.getElementById('produitImage');
       const video = document.getElementById('produitVideo');
-      const rawMediaUrl = (window.varianteSelectionnee && window.varianteSelectionnee.fallbackImage) || p.image || p.imageUrl || p.img || "";
-      const mediaUrl = (window.varianteSelectionnee && window.varianteSelectionnee.image) || resolveR2Url(p.r2Key || rawMediaUrl);
+      const mediaUrl = mainImgs[0] || (window.varianteSelectionnee && !isLogoUrl(window.varianteSelectionnee.image) ? window.varianteSelectionnee.image : "");
+      const fallbacks = mainImgs.slice(1);
 
       if (p.video && !mediaUrl) {
         video.src = resolveR2Url(p.video);
@@ -1331,7 +1420,7 @@
         img.classList.add('hidden');
       } else if (mediaUrl && mediaUrl !== lastLoadedMediaUrl) {
         lastLoadedMediaUrl = mediaUrl;
-        img.dataset.fallbackSrc = rawMediaUrl !== mediaUrl ? rawMediaUrl : "";
+        img.dataset.fallbacks = fallbacks.join("||");
         img.src = mediaUrl;
         img.classList.remove('hidden');
       }
@@ -1361,27 +1450,31 @@
 
       if (!produitId) return;
 
-      // 1. Repli R2 catalogue complet
-      const r2Item = await chargerDepuisR2Catalogue(produitId);
-      if (r2Item) {
-        window.produitCourant = fusionnerProduits(r2Item, window.produitCourant);
-        memProductCache.set(String(produitId), window.produitCourant);
-        try { sessionStorage.setItem(`dakpro_product_${produitId}`, JSON.stringify(window.produitCourant)); } catch (e) {}
-        afficherDonneesProduit(window.produitCourant);
-      }
-
-      // 2. Repli Firebase Realtime Database
-      try {
-        let snapshot = await get(ref(db, `publications/${produitId}`));
-        if (!snapshot.exists()) snapshot = await get(ref(db, `vendeur_publications/${produitId}`));
-        if (snapshot.exists()) {
-          const dbData = { ...(snapshot.val() || {}), id: produitId };
-          window.produitCourant = fusionnerProduits(dbData, window.produitCourant);
+      // 1. Repli catalogue R2 (mis en cache localement pour économiser la bande passante)
+      if (!estProduitComplet(window.produitCourant)) {
+        const r2Item = await chargerDepuisR2Catalogue(produitId);
+        if (r2Item) {
+          window.produitCourant = fusionnerProduits(r2Item, window.produitCourant);
           memProductCache.set(String(produitId), window.produitCourant);
           try { sessionStorage.setItem(`dakpro_product_${produitId}`, JSON.stringify(window.produitCourant)); } catch (e) {}
           afficherDonneesProduit(window.produitCourant);
         }
-      } catch (e) { console.error("Erreur de chargement :", e); }
+      }
+
+      // 2. Repli Firebase uniquement si l'article est toujours incomplet
+      if (!estProduitComplet(window.produitCourant)) {
+        try {
+          let snapshot = await get(ref(db, `publications/${produitId}`));
+          if (!snapshot.exists()) snapshot = await get(ref(db, `vendeur_publications/${produitId}`));
+          if (snapshot.exists()) {
+            const dbData = { ...(snapshot.val() || {}), id: produitId };
+            window.produitCourant = fusionnerProduits(dbData, window.produitCourant);
+            memProductCache.set(String(produitId), window.produitCourant);
+            try { sessionStorage.setItem(`dakpro_product_${produitId}`, JSON.stringify(window.produitCourant)); } catch (e) {}
+            afficherDonneesProduit(window.produitCourant);
+          }
+        } catch (e) { console.error("Erreur de chargement :", e); }
+      }
     }
 
     function validerFormulaire() {
