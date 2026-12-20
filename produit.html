@@ -29,8 +29,6 @@
       backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .dpe-gold-text { color: #d4af37; }
-    .dpe-gold-border { border-color: #d4af37; }
     .dpe-gold-btn {
       background: linear-gradient(135deg, #d4af37, #b89222);
       color: #050505;
@@ -269,7 +267,7 @@
                 <span id="fraisTransportCalcul" class="font-bold text-sky-400">0 FCFA</span>
               </div>
               <div class="flex items-center justify-between text-slate-300">
-                <span data-i18n="customsFeeLabel">Douane / Dédouanement :</span>
+                <span><span data-i18n="customsFeeLabel">Douane / Dédouanement :</span>
                 <span id="fraisDouaneCalcul" class="font-bold text-amber-300">0 FCFA</span>
               </div>
             </div>
@@ -409,8 +407,8 @@
     const db = getDatabase(app);
     const auth = getAuth(app);
 
-    /* R2 : URLs déjà hébergées sans re-téléchargement depuis la DB */
     const R2_BASE_URL = "https://pub-540cb77467cc4ec1b4a6326433f9bc00.r2.dev";
+    const R2_CATALOG_URL = `${R2_BASE_URL}/catalog/index.json`;
     const FALLBACK_LOGO = "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
 
     function resolveR2Url(source) {
@@ -654,7 +652,6 @@
       if (el) el.scrollBy({ left: offset, behavior: 'smooth' });
     };
 
-    /* Détection CJ Dropshipping & Gros */
     function detecterSourceCj(p) {
       if (!p || typeof p !== 'object') return false;
       const flags = [
@@ -682,17 +679,12 @@
         const prixTier = Number(t.prix ?? t.price ?? t.unitPrice ?? t.amount ?? 0);
         const remisePct = Number(t.discountPercent ?? t.remisePct ?? 0);
         if (!isNaN(minQty) && minQty >= 1) {
-          if (prixTier > 0) {
-            normalized.push({ min: minQty, prix: Math.round(prixTier) });
-          } else if (remisePct > 0 && prixBase > 0) {
-            normalized.push({ min: minQty, prix: Math.max(1, Math.round(prixBase * (1 - remisePct / 100))) });
-          }
+          if (prixTier > 0) normalized.push({ min: minQty, prix: Math.round(prixTier) });
+          else if (remisePct > 0 && prixBase > 0) normalized.push({ min: minQty, prix: Math.max(1, Math.round(prixBase * (1 - remisePct / 100))) });
         }
       });
 
-      if (normalized.length > 0) {
-        return normalized.sort((a, b) => a.min - b.min);
-      }
+      if (normalized.length > 0) return normalized.sort((a, b) => a.min - b.min);
 
       const prixGrosDirect = Number(p.prixGros ?? p.wholesalePrice ?? p.bulkPrice ?? p.cjWholesalePrice ?? 0);
       const hasBulkFlag = Boolean(
@@ -1117,11 +1109,20 @@
       } catch (err) { console.error("Erreur enregistrement Database :", err); }
     }
 
+    function fusionnerProduits(baseObj, extraObj) {
+      if (!baseObj && !extraObj) return null;
+      return { ...(extraObj || {}), ...(baseObj || {}) };
+    }
+
     function trouverProduitTransmisOuCache(produitId) {
-      if (produitId && memProductCache.has(String(produitId))) {
-        return memProductCache.get(String(produitId));
+      const targetId = String(produitId || "").trim();
+      let found = null;
+
+      if (targetId && memProductCache.has(targetId)) {
+        found = fusionnerProduits(found, memProductCache.get(targetId));
       }
-      const keys = [produitId ? `dakpro_product_${produitId}` : null, "dakpro_selected_product"].filter(Boolean);
+
+      const keys = [targetId ? `dakpro_product_${targetId}` : null, "dakpro_selected_product"].filter(Boolean);
       for (const k of keys) {
         for (const store of [sessionStorage, localStorage]) {
           try {
@@ -1129,26 +1130,47 @@
             if (!raw) continue;
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === "object") {
-              if (!produitId || String(parsed.id || parsed.produitId || "") === String(produitId) || k === "dakpro_selected_product") {
-                if (produitId) memProductCache.set(String(produitId), parsed);
-                return parsed;
+              const parsedId = String(parsed.id || parsed.produitId || parsed.key || "").trim();
+              if (!targetId || parsedId === targetId || k === "dakpro_selected_product") {
+                found = fusionnerProduits(found, parsed);
               }
             }
           } catch (e) {}
         }
       }
-      if (produitId) {
-        try {
-          const list = JSON.parse(localStorage.getItem("dakpro_cached_products") || "[]");
-          if (Array.isArray(list)) {
-            const found = list.find(item => String(item.id) === String(produitId));
-            if (found) {
-              memProductCache.set(String(produitId), found);
-              return found;
+
+      if (targetId) {
+        for (const cacheKey of ["dakpro_cached_products", "dakpro_all_products"]) {
+          try {
+            const list = JSON.parse(localStorage.getItem(cacheKey) || "[]");
+            if (Array.isArray(list)) {
+              const match = list.find(item => String(item?.id || item?.key || "") === targetId);
+              if (match) found = fusionnerProduits(found, match);
             }
-          }
-        } catch (e) {}
+          } catch (e) {}
+        }
       }
+
+      if (found && targetId) memProductCache.set(targetId, found);
+      return found;
+    }
+
+    async function chargerDepuisR2Catalogue(produitId) {
+      if (!produitId) return null;
+      try {
+        const resp = await fetch(`${R2_CATALOG_URL}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
+        if (!resp.ok) return null;
+        const json = await resp.json();
+        const items = json?.items || json?.publications || json;
+        if (Array.isArray(items)) {
+          return items.find(it => String(it?.id || it?.key || "") === String(produitId)) || null;
+        }
+        if (items && typeof items === "object") {
+          if (items[produitId]) return { ...items[produitId], id: produitId };
+          const entry = Object.entries(items).find(([k, v]) => k === produitId || String(v?.id || "") === String(produitId));
+          if (entry) return { ...(entry[1] || {}), id: entry[1]?.id || entry[0] };
+        }
+      } catch (e) {}
       return null;
     }
 
@@ -1326,7 +1348,7 @@
 
     async function chargerProduitDynamique() {
       const urlParams = new URLSearchParams(window.location.search);
-      const produitId = urlParams.get('id');
+      const produitId = urlParams.get('id') || urlParams.get('produit') || urlParams.get('pid') || '';
       window.parrainAffilie = urlParams.get('ref') || urlParams.get('aff') || "aucun";
       window.produitIdCourant = produitId;
 
@@ -1335,15 +1357,26 @@
         window.produitCourant = transmitted;
         if (!window.produitIdCourant && transmitted.id) window.produitIdCourant = String(transmitted.id);
         afficherDonneesProduit(window.produitCourant);
-        return;
       }
 
       if (!produitId) return;
+
+      // 1. Repli R2 catalogue complet
+      const r2Item = await chargerDepuisR2Catalogue(produitId);
+      if (r2Item) {
+        window.produitCourant = fusionnerProduits(r2Item, window.produitCourant);
+        memProductCache.set(String(produitId), window.produitCourant);
+        try { sessionStorage.setItem(`dakpro_product_${produitId}`, JSON.stringify(window.produitCourant)); } catch (e) {}
+        afficherDonneesProduit(window.produitCourant);
+      }
+
+      // 2. Repli Firebase Realtime Database
       try {
         let snapshot = await get(ref(db, `publications/${produitId}`));
         if (!snapshot.exists()) snapshot = await get(ref(db, `vendeur_publications/${produitId}`));
         if (snapshot.exists()) {
-          window.produitCourant = { ...(snapshot.val() || {}), id: produitId };
+          const dbData = { ...(snapshot.val() || {}), id: produitId };
+          window.produitCourant = fusionnerProduits(dbData, window.produitCourant);
           memProductCache.set(String(produitId), window.produitCourant);
           try { sessionStorage.setItem(`dakpro_product_${produitId}`, JSON.stringify(window.produitCourant)); } catch (e) {}
           afficherDonneesProduit(window.produitCourant);

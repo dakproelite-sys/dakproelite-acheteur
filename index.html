@@ -67,35 +67,29 @@ border-bottom:2px solid var(--gold);
 box-shadow:0 4px 20px rgba(0,0,0,.72);
 }
 
-/* LOGO AGRANDI ET GRAVÉ */
+/* LOGO GRAVÉ SUR PAPIER (FIXE, SANS ANIMATION) */
 .logo-container{
 width:58px;height:58px;min-width:58px;flex:0 0 58px;
-border-radius:50%;
-border:2px solid var(--gold);
-outline:1.5px solid rgba(243,229,171,.5);
-outline-offset:-4px;
+border-radius:10px;
+border:1.5px solid var(--gold);
 overflow:hidden;display:flex;align-items:center;
 justify-content:center;
-background:radial-gradient(circle at 30% 25%,#253040,#05070a 78%);
+background:
+radial-gradient(circle at 22% 18%,#ffffff 0%,#f1f5f9 72%,#e2e8f0 100%),
+repeating-linear-gradient(0deg,rgba(15,23,42,.03) 0 1px,transparent 1px 3px);
 box-shadow:
-inset 0 2px 6px rgba(255,255,255,.2),
-inset 0 -4px 8px rgba(0,0,0,.9),
-0 0 14px rgba(212,175,55,.32),
-0 4px 12px rgba(0,0,0,.75);
-transition:transform .2s ease,box-shadow .2s ease;
-}
-.logo-container:hover{
-transform:scale(1.03);
-box-shadow:
-inset 0 2px 6px rgba(255,255,255,.24),
-inset 0 -4px 8px rgba(0,0,0,.9),
-0 0 18px rgba(212,175,55,.45),
-0 4px 14px rgba(0,0,0,.8);
+inset 0 1px 3px rgba(15,23,42,.24),
+0 2px 8px rgba(0,0,0,.55);
+animation:none !important;
+transform:none !important;
 }
 .logo{
 width:100%;height:100%;object-fit:contain;display:block;
 opacity:1;
-filter:contrast(1.08) saturate(1.06) drop-shadow(0 1px 2px rgba(0,0,0,.85));
+filter:grayscale(1) contrast(1.42) brightness(0.96);
+mix-blend-mode:multiply;
+animation:none !important;
+transform:none !important;
 }
 
 .search-container{flex:1;min-width:0}
@@ -674,7 +668,7 @@ text-align:center;color:#64748b;font-size:11.5px;
 
 <!-- 1. EN-TÊTE : LOGO + BARRE DE RECHERCHE + COMPTE -->
 <header class="header">
-<div class="logo-container">
+<div class="logo-container" title="DAKPROÉLITE">
 <img class="logo"
 src="https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png"
 alt="Logo DAKPROÉLITE"
@@ -700,7 +694,7 @@ placeholder="Rechercher des produits...">
 <span class="install-app-icon">📥</span>
 <div class="install-app-text">
 <h4 data-i18n="installAppTitle">Installer DAKPROÉLITE</h4>
-<p data-i18n="installAppDesc">Accédez plus rapidement à la marketplace.</p>
+<p data-i18n="installAppDesc">Accédez plus rapidement à la marketplace depuis votre écran d'accueil.</p>
 </div>
 </div>
 <button type="button" class="btn-install-app" id="btnInstallApp">
@@ -858,6 +852,8 @@ Bienvenue sur DAKPROÉLITE !
 /* ARCHITECTURE CLOUDFLARE R2 (PRIORITÉ LECTURE CATALOGUE & MÉDIAS + REPLI SÛR) */
 const R2_BASE_URL = "https://pub-540cb77467cc4ec1b4a6326433f9bc00.r2.dev";
 const R2_CATALOG_URL = `${R2_BASE_URL}/catalog/index.json`;
+const R2_BANNERS_URL = `${R2_BASE_URL}/bannieres/index.json`;
+const LOGO_URL = "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
 
 function resolveR2Url(source){
 if(!source || typeof source !== "string") return "";
@@ -870,6 +866,10 @@ if(raw.startsWith("http://") || raw.startsWith("https://")){
 const pubIdx = raw.indexOf("publications/");
 if(pubIdx !== -1){
 return `${R2_BASE_URL}/${raw.slice(pubIdx).replace(/^\/+/, "")}`;
+}
+const banIdx = raw.indexOf("bannieres/");
+if(banIdx !== -1){
+return `${R2_BASE_URL}/${raw.slice(banIdx).replace(/^\/+/, "")}`;
 }
 return raw;
 }
@@ -1136,13 +1136,13 @@ return /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(imgUrl);
 
 function getBannerImageUrl(item){
 if(!item||typeof item!=="object"||isVideoBannerItem(item))return "";
-const candidate=item.r2Key||item.imageUrl||item.image||item.photoUrl||item.photo||"";
+const candidate=item.r2Key||item.imageUrl||item.image||item.photoUrl||item.photo||item.url||item.src||"";
 return resolveR2Url(candidate);
 }
 
 function getBannerVideoUrl(item){
 if(!item||typeof item!=="object"||!isVideoBannerItem(item))return "";
-const candidate=item.videoR2Key||item.videoUrl||item.video||item.r2Key||item.imageUrl||item.image||"";
+const candidate=item.videoR2Key||item.videoUrl||item.video||item.r2Key||item.imageUrl||item.image||item.url||"";
 return resolveR2Url(candidate);
 }
 
@@ -2214,7 +2214,7 @@ container.style.display="block";
 track.innerHTML=`
 <div class="banner-slide">
 <div class="banner-slide-inner">
-<img src="https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png" alt="DAKPROÉLITE">
+<img src="${LOGO_URL}" alt="DAKPROÉLITE">
 <div class="banner-content">
 <h3>DAKPROÉLITE • Marketplace Internationale</h3>
 <p>Chargement des affiches publicitaires...</p>
@@ -2236,7 +2236,7 @@ return `
 <div class="banner-slide">
 <div class="banner-slide-inner">
 ${banner.lien?`<a href="${escapeHTML(banner.lien)}" style="display:block">`:""}
-<img src="${img}" alt="${alt}" loading="lazy" decoding="async">
+<img src="${img}" alt="${alt}" loading="lazy" decoding="async" onerror="this.src='${LOGO_URL}'">
 ${banner.lien?"</a>":""}
 ${(title||desc)?`
 <div class="banner-content">
@@ -2738,13 +2738,18 @@ modalContainer.innerHTML="";
 });
 }
 
-/* BANNIÈRES IMAGES & VIDÉOS HORIZONTALES */
+/* BANNIÈRES IMAGES & VIDÉOS HORIZONTALES (FIREBASE "bannieres" + REPLI R2) */
 function applyBannersPayload(data){
-const activeItems=data && typeof data==="object"
-?Object.entries(data)
-.map(([id,banner])=>({id,...banner}))
-.filter(banner=>banner && typeof banner==="object" && banner.actif!==false)
-:[];
+let activeItems=[];
+if(Array.isArray(data)){
+activeItems=data
+.map((banner,idx)=>banner && typeof banner==="object"?({id:banner.id||String(idx),...banner}):null)
+.filter(banner=>banner && banner.actif!==false);
+}else if(data && typeof data==="object"){
+activeItems=Object.entries(data)
+.map(([id,banner])=>banner && typeof banner==="object"?({id,...banner}):null)
+.filter(banner=>banner && banner.actif!==false);
+}
 
 const imageBanners=activeItems.filter(b=>!isVideoBannerItem(b) && getBannerImageUrl(b));
 const videoBanners=activeItems.filter(b=>isVideoBannerItem(b) && getBannerVideoUrl(b));
@@ -2761,19 +2766,46 @@ renderBannerSlides(imageBanners);
 renderVideoBanner(videoBanners);
 }
 
+async function fetchBannersFromR2(){
+try{
+const cacheBust=Math.floor(Date.now()/60000);
+const resp=await fetch(`${R2_BANNERS_URL}?t=${cacheBust}`,{cache:"no-store"});
+if(!resp.ok)return null;
+const json=await resp.json();
+return json?.items||json?.bannieres||json||null;
+}catch(e){
+return null;
+}
+}
+
 function loadBanners(){
 renderBannerSlides(cachedImageBannersData);
 renderVideoBanner(cachedVideoBannersData);
 
-if(!initFirebaseApp()||!db)return;
-
-db.ref("bannieres").limitToLast(15).once("value").then(snapshot=>{
-applyBannersPayload(snapshot.val());
-}).catch(err=>{
+if(initFirebaseApp() && db){
+db.ref("bannieres").limitToLast(15).once("value").then(async snapshot=>{
+const val=snapshot.val();
+if(val && typeof val==="object"){
+applyBannersPayload(val);
+return;
+}
+const r2Banners=await fetchBannersFromR2();
+if(r2Banners)applyBannersPayload(r2Banners);
+}).catch(async err=>{
 console.warn("Lecture bannieres impossible :",err);
+const r2Banners=await fetchBannersFromR2();
+if(r2Banners){
+applyBannersPayload(r2Banners);
+return;
+}
 renderBannerSlides(cachedImageBannersData);
 renderVideoBanner(cachedVideoBannersData);
 });
+}else{
+fetchBannersFromR2().then(r2Banners=>{
+if(r2Banners)applyBannersPayload(r2Banners);
+});
+}
 }
 
 /* ANNONCE FOOTER PROFESSIONNELLE */
