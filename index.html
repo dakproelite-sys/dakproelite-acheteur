@@ -14,6 +14,7 @@
 
 <title>DAKPROÉLITE | La Référence Marketplace Internationale</title>
 
+<link rel="preconnect" href="https://pub-540cb77467cc4ec1b4a6326433f9bc00.r2.dev" crossorigin>
 <link rel="preconnect" href="https://dakproelite-default-rtdb.firebaseio.com" crossorigin>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://i.postimg.cc" crossorigin>
@@ -349,7 +350,7 @@ cursor:pointer;
 display:flex;gap:10px;overflow-x:auto;
 -webkit-overflow-scrolling:touch;
 scroll-snap-type:x proximity;padding-bottom:8px;
-min-height:210px;
+min-height:210px;align-items:stretch;
 }
 .amazon-carousel::-webkit-scrollbar{height:5px}
 .amazon-carousel::-webkit-scrollbar-thumb{
@@ -377,7 +378,7 @@ position:relative;display:flex;flex-direction:column;
 width:100%;background:#fff;border:1px solid #e2e8f0;
 border-radius:10px;padding:8px;
 box-shadow:0 2px 8px rgba(0,0,0,.04);
-overflow:hidden;min-width:0;scroll-snap-align:start;
+overflow:hidden;min-width:0;max-width:100%;scroll-snap-align:start;
 font-family:inherit;
 opacity:1;
 transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease;
@@ -388,10 +389,10 @@ box-shadow:0 6px 16px rgba(0,0,0,.08);
 border-color:rgba(212,175,55,.55);
 }
 .amazon-carousel .card{
-flex:0 0 172px;min-width:172px;
+flex:0 0 172px;width:172px;min-width:172px;max-width:172px;
 }
 @media(min-width:400px){
-.amazon-carousel .card{flex-basis:188px;min-width:188px}
+.amazon-carousel .card{flex-basis:188px;width:188px;min-width:188px;max-width:188px}
 }
 
 .badge-discount{
@@ -406,8 +407,8 @@ border-radius:3px;font-size:8px;font-weight:800;
 }
 
 .media-container{
-width:100%;height:132px;position:relative;
-border-radius:6px;overflow:hidden;background:#f8fafc;
+width:100%;height:132px;min-height:132px;max-height:132px;flex-shrink:0;
+position:relative;border-radius:6px;overflow:hidden;background:#f8fafc;
 display:flex;align-items:center;justify-content:center;
 margin-bottom:6px;border:1px solid #f1f5f9;
 }
@@ -422,19 +423,28 @@ opacity:1;
 transition:opacity .08s ease;
 }
 
-/* VARIANTES EN OFFRES FLASH */
+/* VARIANTES EN OFFRES FLASH — VERROUILLÉES POUR NE JAMAIS DILATER LA CARTE */
 .flash-variants-strip{
 display:flex;
 align-items:center;
-justify-content:center;
+justify-content:flex-start;
 gap:5px;
+width:100%;
+max-width:100%;
+min-width:0;
+flex-shrink:0;
+overflow-x:auto;
+overflow-y:hidden;
+scrollbar-width:none;
 margin:4px 0 6px;
 padding:4px;
 background:#f8fafc;
 border:1px solid #e2e8f0;
 border-radius:6px;
 }
+.flash-variants-strip::-webkit-scrollbar{display:none}
 .flash-variant-thumb{
+flex:0 0 26px;
 width:26px;
 height:26px;
 border-radius:4px;
@@ -448,26 +458,28 @@ transition:transform .1s ease,border-color .1s ease,opacity .1s ease,box-shadow 
 .flash-variant-thumb.active{
 border-color:var(--gold);
 opacity:1;
-transform:scale(1.12);
+transform:scale(1.06);
 box-shadow:0 0 0 1.5px rgba(212,175,55,.45);
 }
 
 .flash-variants-strip.few-variants{
+justify-content:center;
 gap:6px;
 padding:5px;
 background:#fffbeb;
 border-color:rgba(212,175,55,.45);
 }
 .flash-variants-strip.few-variants .flash-variant-thumb{
-flex:1 1 0;
+flex:0 0 38px;
+width:38px;
 max-width:44px;
-height:42px;
+height:38px;
 border-radius:6px;
 opacity:.9;
 }
 .flash-variants-strip.few-variants .flash-variant-thumb.active{
 opacity:1;
-transform:scale(1.06);
+transform:scale(1.04);
 box-shadow:0 2px 6px rgba(212,175,55,.4);
 }
 
@@ -502,10 +514,10 @@ font-size:9.5px;font-weight:600;
 
 .flash-variant-label{
 font-size:8px;color:#555;text-align:center;
-margin-top:2px;
+margin-top:2px;flex-shrink:0;
 }
 .flash-variant-dots{
-display:flex;justify-content:center;gap:4px;margin-top:3px;
+display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-top:3px;flex-shrink:0;
 }
 .flash-variant-dot{
 width:6px;height:6px;border-radius:50%;
@@ -545,11 +557,11 @@ overflow-x:auto;
 -webkit-overflow-scrolling:touch;
 scrollbar-width:none;
 padding-bottom:6px;
-min-height:210px;
+min-height:210px;align-items:stretch;
 }
 .sponsored-scroll-track::-webkit-scrollbar{display:none}
 .sponsored-scroll-track .card{
-flex:0 0 165px;width:165px;min-width:165px;
+flex:0 0 165px;width:165px;min-width:165px;max-width:165px;
 border-color:#e8dfc0;
 }
 
@@ -583,8 +595,7 @@ border-radius:999px;
 border:1px solid rgba(212,175,55,.45);
 background:rgba(212,175,55,.1);
 color:var(--gold-light);
-font-size:9px;
-font-weight:700;
+font-size:9px;font-weight:700;
 letter-spacing:.06em;
 text-transform:uppercase;
 }
@@ -844,8 +855,45 @@ Bienvenue sur DAKPROÉLITE !
 <script defer src="support-rapide.js"></script>
 
 <script>
+/* ARCHITECTURE CLOUDFLARE R2 (PRIORITÉ LECTURE CATALOGUE & MÉDIAS + REPLI SÛR) */
+const R2_BASE_URL = "https://pub-540cb77467cc4ec1b4a6326433f9bc00.r2.dev";
+const R2_CATALOG_URL = `${R2_BASE_URL}/catalog/index.json`;
+
+function resolveR2Url(source){
+if(!source || typeof source !== "string") return "";
+const raw = source.trim();
+if(!raw) return "";
+if(raw.startsWith("data:") || raw.startsWith("blob:")) return raw;
+if(raw.startsWith(`${R2_BASE_URL}/`)) return raw;
+if(raw.includes("i.postimg.cc")) return raw;
+if(raw.startsWith("http://") || raw.startsWith("https://")){
+const pubIdx = raw.indexOf("publications/");
+if(pubIdx !== -1){
+return `${R2_BASE_URL}/${raw.slice(pubIdx).replace(/^\/+/, "")}`;
+}
+return raw;
+}
+if(raw.startsWith("publications/") || raw.startsWith("bannieres/") || raw.startsWith("catalog/")){
+return `${R2_BASE_URL}/${raw.replace(/^\/+/, "")}`;
+}
+return raw;
+}
+
+function handleMediaFallback(imgEl){
+if(!imgEl) return;
+const fallback = imgEl.dataset.fallbackSrc || "";
+if(fallback && imgEl.src !== fallback){
+imgEl.dataset.fallbackSrc = "";
+imgEl.src = fallback;
+return;
+}
+if(imgEl.classList.contains("flash-variant-thumb")){
+imgEl.style.display = "none";
+}
+}
+
 /* VERSION DE CACHE & NETTOYAGE DES ANCIENS CACHES / WORKER */
-const INDEX_CACHE_VERSION = "2026-12-03-r2-v9";
+const INDEX_CACHE_VERSION = "2026-12-03-r2-v11";
 
 function purgeLegacyCachesOnVersionChange(){
 try{
@@ -904,6 +952,7 @@ appId:"1:580591769206:web:4f67f8aadbf3d051087157"
 
 let db = null;
 let firebaseReady = false;
+let r2CatalogLoaded = false;
 
 function initFirebaseApp(){
 if(firebaseReady && db) return true;
@@ -1033,7 +1082,7 @@ return fallback;
 }
 }
 
-function getVariantList(product){
+function getVariantEntries(product){
 const raw=product?.variantes;
 if(!raw)return [];
 
@@ -1045,22 +1094,41 @@ list=Object.values(raw);
 }
 
 return list.map(item=>{
-if(typeof item==="string")return item;
-if(!item||typeof item!=="object")return "";
-return item.image||item.imageUrl||item.photo||item.photoUrl||item.img||item.url||item.src||"";
-}).filter(url=>typeof url==="string"&&url.trim()!=="");
+const rawSrc=typeof item==="string"
+?item
+:(item?.r2Key||item?.image||item?.imageUrl||item?.photo||item?.photoUrl||item?.img||item?.url||item?.src||"");
+const cleanRaw=String(rawSrc||"").trim();
+if(!cleanRaw)return null;
+return {
+src:resolveR2Url(cleanRaw),
+fallback:cleanRaw
+};
+}).filter(Boolean);
+}
+
+function getVariantList(product){
+return getVariantEntries(product).map(v=>v.src);
+}
+
+function getProductImageMeta(product){
+if(!product||typeof product!=="object")return {src:"",fallback:""};
+const rawPrimary=String(product.r2Key||product.imageKey||product.imageUrl||product.image||product.photoUrl||product.photo||product.img||"").trim();
+const rawFallback=String(product.imageUrl||product.image||product.photoUrl||product.photo||product.img||"").trim();
+return {
+src:resolveR2Url(rawPrimary),
+fallback:rawFallback && rawFallback!==rawPrimary?rawFallback:""
+};
 }
 
 function getProductImage(product){
-if(!product||typeof product!=="object")return "";
-return product.imageUrl||product.image||product.photoUrl||product.photo||product.img||"";
+return getProductImageMeta(product).src;
 }
 
 function isVideoBannerItem(item){
 if(!item||typeof item!=="object")return false;
 const typeVal=String(item.type||"").trim().toLowerCase();
-const videoUrl=String(item.videoUrl||item.video||"").trim();
-const imgUrl=String(item.imageUrl||item.image||"").trim();
+const videoUrl=String(item.videoR2Key||item.videoUrl||item.video||"").trim();
+const imgUrl=String(item.r2Key||item.imageUrl||item.image||"").trim();
 if(typeVal==="video")return Boolean(videoUrl||imgUrl);
 if(videoUrl)return true;
 return /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(imgUrl);
@@ -1068,17 +1136,20 @@ return /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(imgUrl);
 
 function getBannerImageUrl(item){
 if(!item||typeof item!=="object"||isVideoBannerItem(item))return "";
-return String(item.imageUrl||item.image||item.photoUrl||item.photo||"").trim();
+const candidate=item.r2Key||item.imageUrl||item.image||item.photoUrl||item.photo||"";
+return resolveR2Url(candidate);
 }
 
 function getBannerVideoUrl(item){
 if(!item||typeof item!=="object"||!isVideoBannerItem(item))return "";
-return String(item.videoUrl||item.video||item.imageUrl||item.image||"").trim();
+const candidate=item.videoR2Key||item.videoUrl||item.video||item.r2Key||item.imageUrl||item.image||"";
+return resolveR2Url(candidate);
 }
 
 function compactProductForCache(product){
 if(!product||typeof product!=="object")return null;
 const variants=getVariantList(product).slice(0,2);
+const img=getProductImage(product);
 return {
 id:product.id,
 nom:product.nom,
@@ -1091,8 +1162,9 @@ prix:product.prix,
 price:product.price,
 prixPromo:product.prixPromo,
 promoPrice:product.promoPrice,
-imageUrl:getProductImage(product),
-image:getProductImage(product),
+r2Key:product.r2Key||"",
+imageUrl:img,
+image:img,
 variantes:variants,
 isFlash:Boolean(product.isFlash),
 isRecommande:Boolean(product.isRecommande),
@@ -1219,7 +1291,8 @@ promoPanelTitle:"Ad Banner",
 sponsoredTitle:"⭐ Sponsored Products",
 flashOffers:"🔥 Flash Offers",
 fullCatalog:"📦 Catalog & Categories",
-swipeHint:"Swipe ← / →",selectedArticle:"Selected item.",
+swipeHint:"Swipe ← / →",
+selectedArticle:"Selected item.",
 imageUnavailable:"Unavailable",
 navAndHelp:"Help",quickSupport:"Support",helpCenter:"Help Center",
 myAccount:"My Account",rulesAndLegal:"Legal",
@@ -1295,11 +1368,11 @@ promoPanelTitle:"বিজ্ঞাপন প্যানেল",
 sponsoredTitle:"⭐ স্পনসর পণ্য",flashOffers:"🔥 ফ্ল্যাশ অফার",
 fullCatalog:"📦 ক্যাটালগ",swipeHint:"সোয়াইপ ← / →",
 selectedArticle:"নির্বাচিত পণ্য।",imageUnavailable:"নেই",
-navAndHelp:"সহায়তা",quickSupport:"সহায়তা",
-helpCenter:"সহায়তা কেন্দ্র",myAccount:"অ্যাকাউন্ট",
-rulesAndLegal:"নিয়মাবলী",internalRules:"নিয়ম",
-privacyPolicy:"গোপনীয়তা নীতি",earnMoney:"আয় করুন",
-ambassadorProgram:"অ্যাম্বাসেডর",becomeSeller:"🛍️ বিক্রেতা",
+navAndHelp:"সহায়তা",quickSupport:"সহায়তা",helpCenter:"সহায়তা কেন্দ্র",
+myAccount:"অ্যাকাউন্ট",rulesAndLegal:"নিয়মাবলী",
+internalRules:"নিয়ম",privacyPolicy:"গোপনীয়তা নীতি",
+earnMoney:"আয় করুন",ambassadorProgram:"অ্যাম্বাসেডর",
+becomeSeller:"🛍️ বিক্রেতা",
 installAppTitle:"DAKPROÉLITE ইনস্টল করুন",
 installAppDesc:"দ্রুত মার্কেটপ্লেসে প্রবেশ করুন।",
 installAppBtn:"ইনস্টল",
@@ -1365,7 +1438,7 @@ try{
 currentLang=localStorage.getItem("dakpro_lang")||"fr";
 }catch(e){}
 
-/* TRADUCTION DYNAMIQUE AVEC CACHE (ANNONCE, CATÉGORIES, TITRES & DESCRIPTIONS) */
+/* TRADUCTION DYNAMIQUE AVEC CACHE */
 const dynamicTranslationMemory = new Map();
 
 function hashTextKey(str){
@@ -1639,7 +1712,7 @@ document.getElementById("langMenu")?.classList.remove("show");
 });
 });
 
-/* CATÉGORIES : celles qui ont des produits en tête, les autres suivent sans se mélanger */
+/* CATÉGORIES */
 function getAllCategoriesList(){
 const countsByKey=new Map();
 const labelByKey=new Map();
@@ -1691,12 +1764,19 @@ saveCompactProductsCache(window.allProductsData);
 /* CHARGEMENT CIBLÉ D'UNE CATÉGORIE PAR LOTS DE 14 */
 async function loadCategoryBatch(catName,desiredLimit=CATEGORY_QUERY_LIMIT){
 const cleanName=String(catName||"").trim();
-if(!cleanName||!initFirebaseApp()||!db)return [];
+if(!cleanName)return [];
 const key=normalizeCatName(cleanName);
+
+const existingLocal=window.allProductsData.filter(p=>normalizeCatName(getProductCategoryName(p))===key);
+if(r2CatalogLoaded || existingLocal.length>=desiredLimit){
+return existingLocal;
+}
+
+if(!initFirebaseApp()||!db)return [];
 
 const prevLimit=categoryFetchedLimits.get(key)||0;
 if(categoryExhausted.has(key) && desiredLimit<=prevLimit){
-return window.allProductsData.filter(p=>normalizeCatName(getProductCategoryName(p))===key);
+return existingLocal;
 }
 
 const fetchLimit=Math.max(desiredLimit,prevLimit+BATCH_SIZE);
@@ -1863,10 +1943,15 @@ renderProducts(getFilteredProducts());
 
 /* VARIANTES */
 function getFlashSlides(product){
-const mainImg=getProductImage(product);
-const variants=getVariantList(product);
-const combined=[mainImg,...variants].filter(Boolean);
-return [...new Set(combined)];
+const mainMeta=getProductImageMeta(product);
+const variants=getVariantEntries(product);
+const combined=[mainMeta,...variants].filter(v=>v && v.src);
+const seen=new Set();
+return combined.filter(v=>{
+if(seen.has(v.src))return false;
+seen.add(v.src);
+return true;
+});
 }
 
 function getProductLink(product){
@@ -1875,7 +1960,8 @@ return "produit.html?id="+encodeURIComponent(product.id||"");
 
 /* CONSTRUCTION DES CARTES */
 function generateCardHTML(product,options={}){
-const image=getProductImage(product);
+const imageMeta=getProductImageMeta(product);
+const image=imageMeta.src;
 const flashSlides=options.flash?getFlashSlides(product):[];
 const isFewVariants=flashSlides.length>1&&flashSlides.length<=4;
 
@@ -1908,19 +1994,21 @@ badge=`<span class="badge-boost">🔥 FLASH</span>`;
 badge=`<span class="badge-boost">⭐ DAKPRO</span>`;
 }
 
+const fallbackAttr=imageMeta.fallback?` data-fallback-src="${escapeHTML(imageMeta.fallback)}"`:"";
 const media=image?
-`<img class="main-product-image" src="${escapeHTML(image)}" alt="${safeName}" loading="lazy" decoding="async">`:
+`<img class="main-product-image" src="${escapeHTML(image)}"${fallbackAttr} alt="${safeName}" loading="lazy" decoding="async" onerror="handleMediaFallback(this)">`:
 `<div style="font-size:30px;color:#999">📦</div>`;
 
 const flashVariantsBlock=options.flash&&flashSlides.length>1?`
 <div class="flash-variants-strip ${isFewVariants?"few-variants":""}" data-variants-for="${id}">
-${flashSlides.map((url,i)=>`
-<img class="flash-variant-thumb ${i===0?"active":""}"
+${flashSlides.map((entry,i)=>{
+const fbAttr=entry.fallback && entry.fallback!==entry.src?` data-fallback-src="${escapeHTML(entry.fallback)}"`:"";
+return `<img class="flash-variant-thumb ${i===0?"active":""}"
 data-variant-index="${i}"
-src="${escapeHTML(url)}"
+src="${escapeHTML(entry.src)}"${fbAttr}
 alt="${safeName} variante ${i+1}"
-loading="lazy" decoding="async">
-`).join("")}
+loading="lazy" decoding="async" onerror="handleMediaFallback(this)">`;
+}).join("")}
 </div>
 <div class="flash-variant-label">${isFewVariants?"Variantes en aperçu":"Variantes disponibles"}</div>
 <div class="flash-variant-dots" data-dots-for="${id}">
@@ -1967,9 +2055,13 @@ const safeIndex=((index%slides.length)+slides.length)%slides.length;
 const id=card.dataset.productId;
 flashImageIndexes[id]=safeIndex;
 
+const entry=slides[safeIndex];
 const image=card.querySelector(".main-product-image");
-if(image){
-image.src=slides[safeIndex];
+if(image && entry?.src){
+if(entry.fallback && entry.fallback!==entry.src){
+image.dataset.fallbackSrc=entry.fallback;
+}
+image.src=entry.src;
 image.style.opacity="1";
 }
 
@@ -2397,8 +2489,8 @@ if(!loadMoreContainer||!moreBtn)return;
 const visibleLimit=getActiveVisibleLimit();
 const shownCount=Math.min(totalFilteredCount,visibleLimit);
 const catKey=normalizeCatName(currentCat);
-const canFetchMoreCat=Boolean(currentCat) && !categoryExhausted.has(catKey);
-const canFetchMoreGlobal=!currentCat && !(document.getElementById("searchBar")?.value||"").trim() && hasMoreInFirebase;
+const canFetchMoreCat=Boolean(currentCat) && !r2CatalogLoaded && !categoryExhausted.has(catKey);
+const canFetchMoreGlobal=!currentCat && !(document.getElementById("searchBar")?.value||"").trim() && !r2CatalogLoaded && hasMoreInFirebase;
 
 if(badgeEl){
 if(currentCat){
@@ -2453,7 +2545,7 @@ const filtered=getFilteredProducts();
 
 if(currentCat && !search){
 const key=normalizeCatName(currentCat);
-if(filtered.length<nextLimit && !categoryExhausted.has(key)){
+if(filtered.length<nextLimit && !r2CatalogLoaded && !categoryExhausted.has(key)){
 await loadCategoryBatch(currentCat,nextLimit);
 return;
 }
@@ -2461,7 +2553,7 @@ filterProducts();
 return;
 }
 
-if(!currentCat && !search && filtered.length<nextLimit && hasMoreInFirebase){
+if(!currentCat && !search && filtered.length<nextLimit && !r2CatalogLoaded && hasMoreInFirebase){
 currentFetchLimit=Math.max(currentFetchLimit+EXTRA_FETCH_STEP,nextLimit);
 await loadProducts({limit:currentFetchLimit,isLoadMore:true});
 return;
@@ -2489,15 +2581,27 @@ translateRenderedCardsAndCategories(currentLang);
 }
 }
 
-/* CHARGEMENT PROGRESSIF FIREBASE : publications PAR LOTS DE 14 */
+/* CHARGEMENT CATALOGUE : PRIORITÉ R2 (catalog/index.json), REPLI FIREBASE PAR LOTS DE 14 */
 function parsePublicationsSnapshot(data,requestedLimit){
 if(!data||typeof data!=="object"){
 hasMoreInFirebase=false;
 return [];
 }
 
+if(Array.isArray(data)){
+hasMoreInFirebase=false;
+return sortProductsNewestFirst(
+data
+.map((product,idx)=>{
+if(!product||typeof product!=="object")return null;
+return {...product,id:product.id||String(idx)};
+})
+.filter(product=>product&&product.actif!==false)
+);
+}
+
 const entries=Object.entries(data);
-if(entries.length<requestedLimit){
+if(requestedLimit && entries.length<requestedLimit){
 hasMoreInFirebase=false;
 }
 
@@ -2511,6 +2615,20 @@ return {...product,id:product.id||key};
 );
 }
 
+async function fetchCatalogFromR2(){
+try{
+const cacheBust=Math.floor(Date.now()/60000);
+const resp=await fetch(`${R2_CATALOG_URL}?t=${cacheBust}`,{cache:"no-store"});
+if(!resp.ok)return null;
+const json=await resp.json();
+const rawItems=json?.items||json?.publications||json;
+const parsed=parsePublicationsSnapshot(rawItems,0);
+return parsed.length?parsed:null;
+}catch(err){
+return null;
+}
+}
+
 async function loadProducts(options={}){
 const container=document.getElementById("products");
 const targetLimit=options.limit||currentFetchLimit;
@@ -2522,6 +2640,22 @@ container.innerHTML=`<div class="loading-message">${escapeHTML(translations[curr
 buildCategories();
 filterProducts();
 renderCarousels(window.allProductsData);
+}
+
+if(!isLoadMore){
+const r2Items=await fetchCatalogFromR2();
+if(r2Items && r2Items.length){
+r2CatalogLoaded=true;
+hasMoreInFirebase=false;
+window.allProductsData=r2Items;
+saveCompactProductsCache(window.allProductsData);
+buildCategories();
+filterProducts();
+renderCarousels(window.allProductsData);
+checkUrlForSharedProduct();
+updateLoadMoreButton(getFilteredProducts().length);
+return;
+}
 }
 
 if(!initFirebaseApp()||!db){
@@ -2709,8 +2843,8 @@ renderCarousels([]);
 }
 
 function startLiveFirebaseSync(){
-if(initFirebaseApp()){
 loadProducts({limit:INITIAL_FETCH_LIMIT});
+if(initFirebaseApp()){
 loadBanners();
 loadAnnouncement();
 return;
@@ -2720,7 +2854,6 @@ const waitSdk=setInterval(()=>{
 tries++;
 if(initFirebaseApp()||tries>=50){
 clearInterval(waitSdk);
-loadProducts({limit:INITIAL_FETCH_LIMIT});
 loadBanners();
 loadAnnouncement();
 }

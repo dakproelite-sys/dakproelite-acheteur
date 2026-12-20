@@ -1,8 +1,7 @@
 /* Nom du fichier à enregistrer : sw.js */
 
-const CACHE_VERSION = "2026.12.03.8";
-const CACHE_NAME = `dakproelite-cache-v${CACHE_VERSION}`;
-const CACHE_PREFIX = "dakproelite-cache-v";
+const CACHE_VERSION = "2026-12-03-r2-v11";
+const CACHE_NAME = `dakproelite-cache-${CACHE_VERSION}`;
 
 const CORE_FILES = [
   "./",
@@ -32,15 +31,17 @@ function isBypassRequest(request, url) {
   if (url.origin !== self.location.origin) return true;
 
   const path = url.pathname.toLowerCase();
+  if (path.endsWith("/sw.js")) return true;
   return PAYMENT_AND_AUTH_PATTERNS.some(pattern => pattern.test(path));
 }
 
+/* Supprime TOUS les anciens caches qui ne sont pas exactement CACHE_NAME */
 async function cleanAllOutdatedCaches() {
   if (!("caches" in self)) return;
   const cacheNames = await caches.keys();
   await Promise.all(
     cacheNames
-      .filter(name => name !== CACHE_NAME && (!name.startsWith(CACHE_PREFIX) || name !== CACHE_NAME))
+      .filter(name => name !== CACHE_NAME)
       .map(name => caches.delete(name))
   );
 }
@@ -57,14 +58,19 @@ async function notifyClients(payload) {
   });
 }
 
-/* INSTALLATION */
+/* INSTALLATION : force la récupération fraîche sur le serveur */
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async cache => {
       await Promise.all(
         CORE_FILES.map(async file => {
           try {
-            const response = await fetch(new Request(file, { cache: "reload" }));
+            const sep = file.includes("?") ? "&" : "?";
+            const response = await fetch(
+              new Request(`${file}${sep}v=${encodeURIComponent(CACHE_VERSION)}`, {
+                cache: "reload"
+              })
+            );
             if (response.ok) {
               await cache.put(file, response);
             }
@@ -78,7 +84,7 @@ self.addEventListener("install", event => {
   self.skipWaiting();
 });
 
-/* ACTIVATION ET NETTOYAGE DES ANCIENS CACHES */
+/* ACTIVATION : purge totale des anciens caches + contrôle immédiat */
 self.addEventListener("activate", event => {
   event.waitUntil(
     cleanAllOutdatedCaches()
@@ -129,17 +135,17 @@ self.addEventListener("fetch", event => {
 
   if (isBypassRequest(request, url)) return;
 
+  // Pages HTML : toujours le réseau en priorité (no-store)
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(new Request(request, { cache: "no-store" }))
         .then(response => {
           if (response.ok) {
             const copyForPage = response.clone();
-            const copyForIndex = response.clone();
             caches.open(CACHE_NAME).then(cache => {
               cache.put(request, copyForPage);
               if (url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")) {
-                cache.put("./index.html", copyForIndex);
+                cache.put("./index.html", response.clone());
               }
             });
           }
@@ -153,9 +159,7 @@ self.addEventListener("fetch", event => {
               "DAKPROÉLITE : connexion indisponible. Veuillez réessayer.",
               {
                 status: 503,
-                headers: {
-                  "Content-Type": "text/plain; charset=utf-8"
-                }
+                headers: { "Content-Type": "text/plain; charset=utf-8" }
               }
             )
           );
@@ -164,8 +168,9 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  // Ressources locales (manifest, scripts, css) : Network First + repli cache
   event.respondWith(
-    fetch(request)
+    fetch(new Request(request, { cache: "no-cache" }))
       .then(response => {
         if (response.ok && response.type === "basic") {
           const copy = response.clone();
@@ -176,9 +181,7 @@ self.addEventListener("fetch", event => {
         return response;
       })
       .catch(async () => {
-        const cached = await caches.match(request, {
-          ignoreSearch: true
-        });
+        const cached = await caches.match(request, { ignoreSearch: true });
         return cached || Response.error();
       })
   );

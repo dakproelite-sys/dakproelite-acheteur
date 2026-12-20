@@ -24,7 +24,7 @@ import {
 
 
 /* ============================================================
-   CONFIGURATION FEDAPAY & LOGISTIQUE
+   CONFIGURATION FEDAPAY, R2 CDN, LOGISTIQUE & GROS/DÉTAIL
    ============================================================ */
 
 const FEDAPAY_PUBLIC_KEY =
@@ -36,11 +36,30 @@ const FEDAPAY_ENVIRONMENT =
 const FEDAPAY_SCRIPT_URL =
   "https://cdn.fedapay.com/checkout.js?v=1.1.7";
 
+/**
+ * Configuration optionnelle Cloudflare R2 (CDN / bucket public).
+ * - Si `publicBaseUrl` est vide, les URLs d'origine sont conservées.
+ * - Si une URL R2 échoue au chargement (`onerror`), repli automatique sur `fallbackUrl`.
+ */
+export const R2_CONFIG = {
+  publicBaseUrl: "", // ex: "https://media.dakproelite.com" ou "https://pub-xxxx.r2.dev"
+  allowedHosts: [],  // ex: ["firebasestorage.googleapis.com", "cdn.cjdropshipping.com"]
+  sessionCacheTtlMs: 5 * 60 * 1000
+};
+
 const LOGISTICS_CONFIG = {
   minShippingFee: 2500,
   ratePerKgAir: 8500,
   customsDutyPercent: 15,
   customsHandlingPerKg: 1000
+};
+
+const WHOLESALE_DEFAULTS = {
+  semiBulkMinQty: 5,
+  bulkMinQty: 15,
+  semiBulkDiscountPercent: 8,
+  bulkDiscountPercent: 16,
+  cjBulkDiscountPercent: 12
 };
 
 const COLOR_MAP = [
@@ -59,7 +78,7 @@ const COLOR_MAP = [
 
 
 /* ============================================================
-   OUTILS
+   OUTILS & RÉÉCRITURE MÉDIAS R2
    ============================================================ */
 
 function escapeHTML(value) {
@@ -81,6 +100,42 @@ export function formatCFA(amount) {
       .format(Math.round(Number(amount) || 0))
     + " FCFA"
   );
+}
+
+export function resolveR2MediaUrl(rawUrl) {
+  const original = String(rawUrl || "").trim();
+  if (!original) return "";
+
+  const base = String(R2_CONFIG.publicBaseUrl || "").trim().replace(/\/+$/, "");
+  if (!base) return original;
+
+  if (original.startsWith(base)) return original;
+
+  try {
+    const parsed = new URL(original);
+    if (parsed.hostname === new URL(base).hostname) {
+      return original;
+    }
+
+    const allowed = Array.isArray(R2_CONFIG.allowedHosts) && R2_CONFIG.allowedHosts.length > 0
+      ? R2_CONFIG.allowedHosts.some(h => parsed.hostname.includes(h))
+      : true;
+
+    if (!allowed) return original;
+
+    // Si l'URL Firebase Storage contient un chemin encodé /o/..., on extrait la clé objet
+    const oMatch = parsed.pathname.match(/\/o\/(.+)$/);
+    if (oMatch && oMatch[1]) {
+      const objectKey = decodeURIComponent(oMatch[1]).replace(/^\/+/, "");
+      return `${base}/${objectKey}`;
+    }
+
+    const cleanPath = parsed.pathname.replace(/^\/+/, "");
+    return cleanPath ? `${base}/${cleanPath}` : original;
+  } catch {
+    const cleanRel = original.replace(/^\/+/, "");
+    return `${base}/${cleanRel}`;
+  }
 }
 
 function generateOrderId() {
@@ -258,7 +313,7 @@ function extraireVariantesProduit(p = {}, fallbackPrix = 0, fallbackPoidsGr = 25
       id: "var_default",
       nom: p.variantName || "Modèle Standard",
       couleurExacte: col.couleurExacte,
-      couleurHex: col.couleurHex,
+      couleurHex: colInfoHexSafe(col),
       sku: p.sku || p.productSku || "",
       image: mainImg,
       prix: fallbackPrix,
@@ -270,20 +325,121 @@ function extraireVariantesProduit(p = {}, fallbackPrix = 0, fallbackPoidsGr = 25
   return list;
 }
 
-// Paliers de remise : 10 articles -> 1%, 50 articles et plus -> 2%
+function colInfoHexSafe(col) {
+  return col && col.couleurHex ? col.couleurHex : "#d4af37";
+}
+
+
+/* ============================================================
+   MOTEUR GROS / DÉTAIL / CJ PARTAGÉ (ALIGNÉ PRODUIT.HTML)
+   ============================================================ */
+
+export function detecterSourceCj(p = {}) {
+  const flags = [
+    p.source, p.fournisseur, p.supplier, p.provider, p.dropshipping,
+    p.cjPid, p.cjProductId, p.cjSku, p.cj_vid, p.isCj, p.cj
+  ].map(x => String(x || "").toLowerCase());
+  return flags.some(v => v === "true" || v === "cj" || v.includes("cjdropshipping") || v.includes("cj_"));
+}
+
+export function extraireMoq(p = {}) {
+  const raw = p?.moq ?? p?.minOrder ?? p?.minQty ?? p?.quantiteMinGros ?? p?.wholesaleMinQty ?? 1;
+  const n = parseInt(raw, 10);
+  return isNaN(n) || n < 1 ? 1 : n;
+}
+
+export function extrairePaliersGros(p = {}, prixBase = 0) {
+  const rawList = p.paliers || p.tiers || p.priceTiers || p.bulkPrices || p.wholesalePrices || p.cjTiers || [];
+  const entries = Array.isArray(rawList)
+    ? rawList
+    : (rawList && typeof rawList === "object" ? Object.values(rawList) : []);
+  const normalized = [];
+
+  entries.forEach((t) => {
+    if (!t || typeof t !== "object") return;
+    const minQty = parseInt(t.min ?? t.minQty ?? t.qty ?? t.quantite ?? t.from ?? 1, 10);
+    const prixTier = Number(t.prix ?? t.price ?? t.unitPrice ?? t.amount ?? 0);
+    const remisePct = Number(t.discountPercent ?? t.remisePct ?? 0);
+    if (!isNaN(minQty) && minQty >= 1) {
+      if (prixTier > 0) {
+        normalized.push({ min: minQty, prix: Math.round(prixTier) });
+      } else if (remisePct > 0 && prixBase > 0) {
+        normalized.push({ min: minQty, prix: Math.max(1, Math.round(prixBase * (1 - remisePct / 100))) });
+      }
+    }
+  });
+
+  if (normalized.length > 0) {
+    return normalized.sort((a, b) => a.min - b.min);
+  }
+
+  const prixGrosDirect = Number(p.prixGros ?? p.wholesalePrice ?? p.bulkPrice ?? p.cjWholesalePrice ?? 0);
+  const hasBulkFlag = Boolean(
+    prixGrosDirect > 0 ||
+    extraireMoq(p) > 1 ||
+    detecterSourceCj(p) ||
+    /gros|wholesale|bulk|cj/i.test(String(p.modeVente || p.venteType || p.typeOffre || ""))
+  );
+
+  if (!hasBulkFlag || prixBase <= 0) return [];
+
+  const isCj = detecterSourceCj(p);
+  const tier1Min = Math.max(1, extraireMoq(p));
+  const tier2Min = Math.max(tier1Min + 4, WHOLESALE_DEFAULTS.semiBulkMinQty);
+  const tier3Min = Math.max(tier2Min + 10, WHOLESALE_DEFAULTS.bulkMinQty);
+
+  const tiers = [
+    { min: 1, prix: Math.round(prixBase) },
+    { min: tier2Min, prix: Math.max(1, Math.round(prixBase * (1 - WHOLESALE_DEFAULTS.semiBulkDiscountPercent / 100))) }
+  ];
+
+  if (prixGrosDirect > 0 && prixGrosDirect < prixBase) {
+    tiers.push({ min: Math.max(tier1Min, tier3Min), prix: Math.round(prixGrosDirect) });
+  } else {
+    const pct = isCj ? WHOLESALE_DEFAULTS.cjBulkDiscountPercent : WHOLESALE_DEFAULTS.bulkDiscountPercent;
+    tiers.push({ min: tier3Min, prix: Math.max(1, Math.round(prixBase * (1 - pct / 100))) });
+  }
+
+  return tiers.sort((a, b) => a.min - b.min);
+}
+
+export function resoudrePrixUnitairePalier(paliers, prixBase, quantiteTotale) {
+  if (!Array.isArray(paliers) || paliers.length === 0) {
+    return { prixUnitaire: prixBase, regime: "detail", palierActif: null };
+  }
+  let actif = paliers[0];
+  for (const tier of paliers) {
+    if (quantiteTotale >= tier.min) actif = tier;
+  }
+  let regime = "detail";
+  if (actif.min >= WHOLESALE_DEFAULTS.bulkMinQty || (paliers.length >= 3 && actif === paliers[paliers.length - 1])) {
+    regime = "gros";
+  } else if (actif.min >= WHOLESALE_DEFAULTS.semiBulkMinQty) {
+    regime = "demi_gros";
+  }
+  return { prixUnitaire: actif.prix, regime, palierActif: actif };
+}
+
 function obtenirRemiseVolume(totalArticles) {
   if (totalArticles >= 50) return { pourcent: 2, palier: 50 };
   if (totalArticles >= 10) return { pourcent: 1, palier: 10 };
   return { pourcent: 0, palier: 0 };
 }
 
-function calculerLogistiquePanier(itemsList) {
-  const sousTotalBrut = itemsList.reduce((acc, it) => acc + (Number(it.prixUnitaire || 0) * Number(it.quantite || 1)), 0);
+export function calculerLogistiquePanier(itemsList) {
   const totalArticles = itemsList.reduce((acc, it) => acc + Number(it.quantite || 1), 0);
   const poidsTotalGr = itemsList.reduce((acc, it) => {
     const pUnit = Number(it.poidsGr || 0) > 0 ? Number(it.poidsGr) : estimerPoidsSecuriteGrammes(it);
     return acc + (pUnit * Number(it.quantite || 1));
   }, 0);
+
+  let sousTotalBrut = 0;
+  let sousTotalPalier = 0;
+  let hasWholesaleTier = false;
+  let hasCjSource = false;
+  let maxMoq = 1;
+  let regimeDominant = "detail";
+  const regimeRank = { detail: 0, demi_gros: 1, gros: 2 };
 
   let poidsFacturableKg = poidsTotalGr / 1000;
   let transportFixe = 0;
@@ -292,6 +448,28 @@ function calculerLogistiquePanier(itemsList) {
   itemsList.forEach(it => {
     const qte = Number(it.quantite || 1);
     const pub = it.publication || {};
+    const prixBase = Number(it.prixUnitaire || 0);
+    const paliers = extrairePaliersGros(pub, prixBase);
+    const isCj = detecterSourceCj(pub);
+    const moq = extraireMoq(pub);
+
+    if (isCj) hasCjSource = true;
+    if (moq > maxMoq) maxMoq = moq;
+
+    const ligneBrute = prixBase * qte;
+    sousTotalBrut += ligneBrute;
+
+    if (paliers.length > 0) {
+      hasWholesaleTier = true;
+      const { prixUnitaire, regime } = resoudrePrixUnitairePalier(paliers, prixBase, qte);
+      sousTotalPalier += prixUnitaire * qte;
+      if (regimeRank[regime] > regimeRank[regimeDominant]) {
+        regimeDominant = regime;
+      }
+    } else {
+      sousTotalPalier += ligneBrute;
+    }
+
     const l = Number(pub.longueur || pub.length || pub.packLength || 0) || 0;
     const w = Number(pub.largeur || pub.width || pub.packWidth || 0) || 0;
     const h = Number(pub.hauteur || pub.height || pub.packHeight || 0) || 0;
@@ -310,9 +488,26 @@ function calculerLogistiquePanier(itemsList) {
     if (fDouane > 0) douaneFixe += fDouane * qte;
   });
 
-  const remiseInfo = totalArticles > 0 ? obtenirRemiseVolume(totalArticles) : { pourcent: 0, palier: 0 };
-  const remiseMontant = Math.round(sousTotalBrut * (remiseInfo.pourcent / 100));
-  const sousTotal = Math.max(0, sousTotalBrut - remiseMontant);
+  let remisePourcent = 0;
+  let remisePalier = 0;
+  let remiseMontant = 0;
+  let sousTotal = sousTotalPalier;
+
+  if (totalArticles > 0) {
+    if (hasWholesaleTier) {
+      remiseMontant = Math.max(0, sousTotalBrut - sousTotalPalier);
+      remisePourcent = sousTotalBrut > 0 ? Math.round((remiseMontant / sousTotalBrut) * 100) : 0;
+      remisePalier = maxMoq;
+    } else {
+      const remiseInfo = obtenirRemiseVolume(totalArticles);
+      remisePourcent = remiseInfo.pourcent;
+      remisePalier = remiseInfo.palier;
+      remiseMontant = Math.round(sousTotalBrut * (remiseInfo.pourcent / 100));
+      sousTotal = Math.max(0, sousTotalBrut - remiseMontant);
+      if (remisePourcent >= 2) regimeDominant = "gros";
+      else if (remisePourcent >= 1) regimeDominant = "demi_gros";
+    }
+  }
 
   const transport = totalArticles <= 0
     ? 0
@@ -330,8 +525,8 @@ function calculerLogistiquePanier(itemsList) {
 
   return {
     sousTotalBrut,
-    remisePourcent: remiseInfo.pourcent,
-    remisePalier: remiseInfo.palier,
+    remisePourcent,
+    remisePalier,
     remiseMontant,
     sousTotal,
     transport,
@@ -339,7 +534,11 @@ function calculerLogistiquePanier(itemsList) {
     total,
     poidsGr: Math.round(poidsTotalGr),
     poidsKg: poidsTotalGr / 1000,
-    poidsFacturableKg
+    poidsFacturableKg,
+    hasWholesaleTier,
+    sourceDropshipping: hasCjSource ? "cj" : "direct",
+    moq: maxMoq,
+    modeAchat: regimeDominant
   };
 }
 
@@ -946,7 +1145,7 @@ export function init(
           <div class="dak-help">
             <strong style="color:#d4af37;">Comment ça fonctionne ?</strong><br><br>
             1️⃣ Vérifiez vos informations.<br>
-            2️⃣ Vérifiez l'aperçu des produits, variantes, poids, transport et douane.<br>
+            2️⃣ Vérifiez l'aperçu des produits, variantes, paliers gros/détail, poids, transport et douane.<br>
             3️⃣ Ajustez les quantités avec + / - et cliquez sur « Payer maintenant ».<br>
             4️⃣ Choisissez votre moyen de paiement et validez.<br>
             5️⃣ La commande est mise à jour après confirmation serveur.
@@ -1010,7 +1209,7 @@ export function init(
           </div>
 
           <div class="dak-summary">
-            <span id="checkoutDiscountLabel">Remise volume (10+ : -1% • 50+ : -2%)</span>
+            <span id="checkoutDiscountLabel">Remise gros / volume</span>
             <strong id="checkoutDiscountAmount" style="color:#70e090;">-0 FCFA</strong>
           </div>
 
@@ -1044,7 +1243,7 @@ export function init(
 
 
   /* ==========================================================
-     VARIABLES & DOM + CACHE ANTI-BANDE PASSANTE
+     VARIABLES & DOM + CACHE ANTI-BANDE PASSANTE (RTDB + R2)
      ========================================================== */
 
   let currentCartTotalFCFA = 0;
@@ -1053,9 +1252,10 @@ export function init(
   let currentCartList = [];
   let currentCartCount = 0;
   let paymentInProgress = false;
+  let lastRenderedSignature = "";
 
-  // Cache local des publications pour éviter de relire Firebase à chaque snapshot/clic
   const publicationCache = new Map();
+  const publicationInFlightCache = new Map();
   const activePreviewImageByKey = new Map();
 
   const customerName = targetContainer.querySelector("#payCustomerName");
@@ -1136,43 +1336,97 @@ export function init(
 
 
   /* ==========================================================
-     RÉCUPÉRATION PUBLICATION AVEC CACHE
+     RÉCUPÉRATION PUBLICATION AVEC CACHE MÉMOIRE + SESSION + IN-FLIGHT
      ========================================================== */
+
+  function readSessionPubCache(prodId) {
+    try {
+      const raw = sessionStorage.getItem(`dakpro_pub_${prodId}`);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || (Date.now() - parsed.ts) > R2_CONFIG.sessionCacheTtlMs) {
+        sessionStorage.removeItem(`dakpro_pub_${prodId}`);
+        return null;
+      }
+      return parsed.data ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeSessionPubCache(prodId, data) {
+    try {
+      sessionStorage.setItem(
+        `dakpro_pub_${prodId}`,
+        JSON.stringify({ ts: Date.now(), data })
+      );
+    } catch {
+      // Ignore quota exceeded
+    }
+  }
 
   async function getCachedPublication(prodId) {
     if (!prodId) return null;
+
     if (publicationCache.has(prodId)) {
       return publicationCache.get(prodId);
     }
 
-    let publication = null;
-    try {
-      let pubSnap = await get(ref(db, `publications/${prodId}`));
-      if (!pubSnap.exists()) {
-        pubSnap = await get(ref(db, `vendeur_publications/${prodId}`));
-      }
-      if (pubSnap.exists()) {
-        publication = pubSnap.val() || {};
-      }
-    } catch (error) {
-      console.warn("Prix publication non disponible :", error);
+    const sessionHit = readSessionPubCache(prodId);
+    if (sessionHit !== null) {
+      publicationCache.set(prodId, sessionHit);
+      return sessionHit;
     }
 
-    publicationCache.set(prodId, publication);
-    return publication;
+    if (publicationInFlightCache.has(prodId)) {
+      return publicationInFlightCache.get(prodId);
+    }
+
+    const promise = (async () => {
+      let publication = null;
+      try {
+        let pubSnap = await get(ref(db, `publications/${prodId}`));
+        if (!pubSnap.exists()) {
+          pubSnap = await get(ref(db, `vendeur_publications/${prodId}`));
+        }
+        if (pubSnap.exists()) {
+          publication = pubSnap.val() || {};
+        }
+      } catch (error) {
+        console.warn("Prix publication non disponible :", error);
+      }
+
+      publicationCache.set(prodId, publication);
+      writeSessionPubCache(prodId, publication);
+      publicationInFlightCache.delete(prodId);
+      return publication;
+    })();
+
+    publicationInFlightCache.set(prodId, promise);
+    return promise;
   }
 
 
   /* ==========================================================
-     APERÇU IMAGE, QUANTITÉ (+ / -) & AJOUT VARIANTE
+     APERÇU IMAGE (R2 + REPLI), QUANTITÉ (+ / -) & AJOUT VARIANTE
      ========================================================== */
 
-  window.dakproApercuImageCarte = function(cartKey, imgUrl) {
+  window.dakproApercuImageCarte = function(cartKey, imgUrl, fallbackUrl = "") {
     if (!cartKey || !imgUrl) return;
     activePreviewImageByKey.set(cartKey, imgUrl);
     const imgEl = targetContainer.querySelector(`[data-main-img="${CSS.escape(cartKey)}"]`);
     if (imgEl) {
+      if (fallbackUrl) imgEl.dataset.fallbackSrc = fallbackUrl;
       imgEl.src = imgUrl;
+    }
+  };
+
+  window.dakproFallbackImageR2 = function(imgEl) {
+    if (!imgEl) return;
+    const fallback = imgEl.dataset.fallbackSrc;
+    if (fallback && imgEl.src !== fallback) {
+      imgEl.dataset.fallbackSrc = "";
+      imgEl.src = fallback;
     }
   };
 
@@ -1209,7 +1463,7 @@ export function init(
       return;
     }
 
-    const prixUnit = Number(entry.prixUnitaire || 0);
+    const prixUnit = Number(entry.prixEffectifUnitaire ?? entry.prixUnitaire ?? 0);
     const poidsUnit = Number(entry.poidsGr || 0) || estimerPoidsSecuriteGrammes(entry.publication || entry);
 
     const payload = {
@@ -1219,7 +1473,7 @@ export function init(
       variante: entry.variante,
       couleurChoisie: entry.couleurChoisie,
       sku: entry.sku || "",
-      image: entry.image || "",
+      image: entry.fallbackImage || entry.image || "",
       prixUnitaire: prixUnit,
       poidsGr: poidsUnit,
       quantite: nextQty,
@@ -1253,7 +1507,7 @@ export function init(
     if (!variant) return;
 
     if (variant.image) {
-      activePreviewImageByKey.set(cartKey, variant.image);
+      activePreviewImageByKey.set(cartKey, resolveR2MediaUrl(variant.image));
     }
 
     const stockInfo = formaterStock(variant.stock);
@@ -1284,7 +1538,7 @@ export function init(
         variante: variant.nom,
         couleurChoisie: variant.couleurExacte,
         sku: variant.sku || entry.sku || "",
-        image: variant.image || entry.image || "",
+        image: variant.image || entry.fallbackImage || entry.image || "",
         prixUnitaire: prixVar,
         poidsGr: poidsVar,
         quantite: nextQty,
@@ -1332,6 +1586,7 @@ export function init(
     if (!cartItemsContainer) return;
 
     if (!rawCart || typeof rawCart !== "object" || Object.keys(rawCart).length === 0) {
+      lastRenderedSignature = "EMPTY";
       currentLogisticsDetails = calculerLogistiquePanier([]);
       cartItemsContainer.innerHTML = `
         <div style="padding:18px;text-align:center;color:#888;">
@@ -1390,7 +1645,7 @@ export function init(
         item.couleurChoisie || item.couleur || item.color || matchedVariant?.couleurExacte || ""
       );
 
-      const mainProductImage = publication?.image
+      const fallbackMainImage = publication?.image
         || publication?.imageUrl
         || publication?.bigImage
         || publication?.photo
@@ -1399,14 +1654,22 @@ export function init(
         || matchedVariant?.image
         || "";
 
-      const activeDisplayImage = activePreviewImageByKey.get(key)
-        || item.image
+      const fallbackDisplayImage = item.image
         || item.imageUrl
         || matchedVariant?.image
-        || mainProductImage
+        || fallbackMainImage
         || "";
 
-      const subtotal = realPrice * qty;
+      const activeDisplayImage = activePreviewImageByKey.get(key)
+        || resolveR2MediaUrl(fallbackDisplayImage);
+
+      const paliers = publication ? extrairePaliersGros(publication, realPrice) : [];
+      const tierInfo = paliers.length > 0
+        ? resoudrePrixUnitairePalier(paliers, realPrice, qty)
+        : { prixUnitaire: realPrice, regime: "detail", palierActif: null };
+
+      const prixEffectifLigne = paliers.length > 0 ? tierInfo.prixUnitaire : realPrice;
+      const subtotal = prixEffectifLigne * qty;
       currentCartCount += qty;
 
       const normalizedItem = {
@@ -1417,8 +1680,12 @@ export function init(
         couleurHex: couleurInfo.couleurHex,
         sku: item.sku || publication?.sku || "",
         image: activeDisplayImage,
-        mainImage: mainProductImage,
+        fallbackImage: fallbackDisplayImage,
+        mainImage: resolveR2MediaUrl(fallbackMainImage),
+        fallbackMainImage,
         prixUnitaire: realPrice,
+        prixEffectifUnitaire: prixEffectifLigne,
+        regimeLigne: tierInfo.regime,
         poidsGr: poidsGr,
         stockTexte: stockInfo.texte,
         stockEpuise: stockInfo.estEpuise,
@@ -1432,15 +1699,28 @@ export function init(
       builtList.push({ cartKey: key, ...normalizedItem });
     }
 
+    const signature = JSON.stringify(
+      builtList.map(i => [i.cartKey, i.quantite, i.prixEffectifUnitaire, i.variante, i.image])
+    );
+
     currentCartList = builtList;
     currentLogisticsDetails = calculerLogistiquePanier(currentCartList);
     currentCartTotalFCFA = currentLogisticsDetails.total;
+
+    if (signature === lastRenderedSignature) {
+      updateCartSummary();
+      return;
+    }
+    lastRenderedSignature = signature;
 
     const primaryItem = currentCartList[0] || null;
     const secondaryItems = currentCartList.slice(1);
 
     function buildItemCardHTML(it, isPrimary) {
       const hasVariants = Array.isArray(it.variantesDisponibles) && it.variantesDisponibles.length > 0;
+      const regimeBadge = it.regimeLigne === "gros"
+        ? "Gros"
+        : (it.regimeLigne === "demi_gros" ? "Demi-gros" : "Détail");
 
       const varButtonsHTML = hasVariants
         ? `
@@ -1451,17 +1731,18 @@ export function init(
                 <button
                   type="button"
                   class="dak-var-pill"
-                  onclick="window.dakproApercuImageCarte('${escapeAttr(it.cartKey)}', '${escapeAttr(it.mainImage)}')"
+                  onclick="window.dakproApercuImageCarte('${escapeAttr(it.cartKey)}', '${escapeAttr(it.mainImage)}', '${escapeAttr(it.fallbackMainImage)}')"
                   title="Voir l'image principale"
                 >
                   <span class="dak-var-thumb">
-                    <img src="${escapeAttr(it.mainImage)}" alt="Principal" loading="lazy" decoding="async">
+                    <img src="${escapeAttr(it.mainImage)}" data-fallback-src="${escapeAttr(it.fallbackMainImage)}" onerror="window.dakproFallbackImageR2(this)" alt="Principal" loading="lazy" decoding="async">
                   </span>
                   <span>Principal</span>
                 </button>
               ` : ""}
               ${it.variantesDisponibles.map((v, vIdx) => {
                 const isCurrentVar = String(it.variante || "").toLowerCase() === String(v.nom || "").toLowerCase();
+                const vUrl = resolveR2MediaUrl(v.image);
                 return `
                   <button
                     type="button"
@@ -1469,9 +1750,9 @@ export function init(
                     onclick="window.dakproAjouterVariantePanier('${escapeAttr(it.cartKey)}', ${vIdx})"
                     title="Ajouter la variante ${escapeAttr(v.nom)}"
                   >
-                    ${v.image ? `
+                    ${vUrl ? `
                       <span class="dak-var-thumb">
-                        <img src="${escapeAttr(v.image)}" alt="${escapeAttr(v.nom)}" loading="lazy" decoding="async">
+                        <img src="${escapeAttr(vUrl)}" data-fallback-src="${escapeAttr(v.image)}" onerror="window.dakproFallbackImageR2(this)" alt="${escapeAttr(v.nom)}" loading="lazy" decoding="async">
                       </span>
                     ` : `
                       <span style="width:8px;height:8px;border-radius:50%;background:${escapeAttr(v.couleurHex)};display:inline-block;"></span>
@@ -1491,7 +1772,7 @@ export function init(
             <div class="dak-item-media-row">
               ${it.image ? `
                 <div class="dak-item-thumb">
-                  <img data-main-img="${escapeAttr(it.cartKey)}" src="${escapeAttr(it.image)}" alt="${escapeAttr(it.nom)}" loading="lazy" decoding="async">
+                  <img data-main-img="${escapeAttr(it.cartKey)}" data-fallback-src="${escapeAttr(it.fallbackImage)}" onerror="window.dakproFallbackImageR2(this)" src="${escapeAttr(it.image)}" alt="${escapeAttr(it.nom)}" loading="lazy" decoding="async">
                 </div>
               ` : ""}
               <div style="flex:1;min-width:0;">
@@ -1501,6 +1782,7 @@ export function init(
                     <span style="width:7px;height:7px;border-radius:50%;background:${escapeAttr(it.couleurHex)};display:inline-block;margin-right:4px;"></span>
                     ${escapeHTML(it.variante)} (${escapeHTML(it.couleurChoisie)})
                   </span>
+                  <span class="dak-pill" style="color:#d4af37;">${escapeHTML(regimeBadge)}</span>
                   <span class="dak-pill" style="color:${it.stockEpuise ? "#f87171" : "#4ade80"};">
                     ${escapeHTML(it.stockTexte)}
                   </span>
@@ -1509,7 +1791,7 @@ export function init(
                   </span>
                 </div>
                 <div style="color:#d4af37;font-size:11px;margin-top:6px;">
-                  ${formatCFA(it.prixUnitaire)} × ${it.quantite}
+                  ${formatCFA(it.prixEffectifUnitaire)} × ${it.quantite}
                 </div>
                 <div class="dak-qty-box">
                   <button type="button" class="dak-qty-btn" onclick="window.dakproModifierQuantitePanier('${escapeAttr(it.cartKey)}', -1)" title="Diminuer">-</button>
@@ -1594,9 +1876,17 @@ export function init(
     }
 
     if (checkoutDiscountLabel) {
-      checkoutDiscountLabel.textContent = d.remisePourcent > 0
-        ? `🎉 Remise volume active (-${d.remisePourcent}% • ${currentCartCount} art.)`
-        : "Remise volume (10+ : -1% • 50+ : -2%)";
+      if (d.hasWholesaleTier) {
+        const modeLabel = d.modeAchat === "gros" ? "Gros" : (d.modeAchat === "demi_gros" ? "Demi-gros" : "Détail");
+        const cjTag = d.sourceDropshipping === "cj" ? " • CJ" : "";
+        checkoutDiscountLabel.textContent = d.remiseMontant > 0
+          ? `📦 Palier ${modeLabel}${cjTag} (-${d.remisePourcent}%)`
+          : `📦 Régime ${modeLabel}${cjTag} (MOQ ${d.moq})`;
+      } else {
+        checkoutDiscountLabel.textContent = d.remisePourcent > 0
+          ? `🎉 Remise volume active (-${d.remisePourcent}% • ${currentCartCount} art.)`
+          : "Remise volume (10+ : -1% • 50+ : -2%)";
+      }
     }
 
     if (checkoutDiscountAmount) {
@@ -1708,8 +1998,18 @@ export function init(
 
         const cleanArticles = {};
         Object.entries(currentCartItems).forEach(([k, v]) => {
-          const { publication, variantesDisponibles, mainImage, ...rest } = v;
-          cleanArticles[k] = rest;
+          const {
+            publication,
+            variantesDisponibles,
+            mainImage,
+            fallbackMainImage,
+            fallbackImage,
+            ...rest
+          } = v;
+          cleanArticles[k] = {
+            ...rest,
+            image: fallbackImage || rest.image || ""
+          };
         });
 
         const orderPayload = {
@@ -1717,9 +2017,13 @@ export function init(
           acheteurId: currentUid,
           acheteurEmail: clientEmail,
           articles: cleanArticles,
+          modeAchat: d.modeAchat,
+          sourceDropshipping: d.sourceDropshipping,
+          moq: d.moq,
           sousTotalArticles: d.sousTotal,
           remisePourcent: d.remisePourcent,
           remiseMontant: d.remiseMontant,
+          economiesGros: d.remiseMontant,
           fraisTransport: d.transport,
           fraisDouane: d.douane,
           poidsGr: d.poidsGr,
@@ -1770,11 +2074,13 @@ export function init(
           locale: "fr",
           transaction: {
             amount: amount,
-            description: `Commande DAKPRO ÉLITE ${paymentReference}`,
+            description: `Commande DAKPRO ÉLITE ${paymentReference} [${d.modeAchat.toUpperCase()}]`,
             custom_metadata: {
               commandeId: orderId,
               acheteurId: currentUid,
-              reference: paymentReference
+              reference: paymentReference,
+              modeAchat: d.modeAchat,
+              sourceDropshipping: d.sourceDropshipping
             }
           },
           currency: {

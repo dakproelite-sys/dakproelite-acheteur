@@ -1,6 +1,65 @@
 import { ref, onValue, get, set, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
 /**
+ * Architecture R2 + API Calcul Prix (tableau commandes & stats conservés, catalogue supprimé)
+ */
+const R2_BASE_URL = "https://pub-540cb77467cc4ec1b4a6326433f9bc00.r2.dev";
+const CALCULATE_PRICE_API_URL = "https://dakpro-cj-backend-yei5.vercel.app/api/calculate-price";
+
+const FALLBACK_IMAGE = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24' fill='none' stroke='%23d4af37' stroke-width='1.5'><rect x='3' y='3' width='18' height='18' rx='2'/><path d='M21 16l-5-5-4 5-3-3-4 4'/><circle cx='8.5' cy='8.5' r='1.5'/></svg>";
+
+/**
+ * Construit l'URL publique R2 à partir d'une clé relative ou conserve une URL complète valide
+ */
+function resolveR2MediaUrl(source, fallback = FALLBACK_IMAGE) {
+    if (!source) return fallback;
+    const raw = String(source).trim();
+    if (!raw) return fallback;
+    if (raw.startsWith("data:") || raw.startsWith("blob:")) return raw;
+    if (raw.startsWith(`${R2_BASE_URL}/`)) return raw;
+    if (raw.startsWith("http://") || raw.startsWith("https://")) {
+        const pubIndex = raw.indexOf("publications/");
+        if (pubIndex !== -1) {
+            return `${R2_BASE_URL}/${raw.slice(pubIndex).replace(/^\/+/, "")}`;
+        }
+        return raw;
+    }
+    return `${R2_BASE_URL}/${raw.replace(/^\/+/, "")}`;
+}
+
+/**
+ * Extrait la meilleure source image (priorité à r2Key pour économiser Firebase)
+ */
+function getEntityImage(entity, fallback = FALLBACK_IMAGE) {
+    if (!entity) return fallback;
+    const candidate =
+        entity.r2Key ||
+        entity.imageKey ||
+        entity.image ||
+        entity.imageUrl ||
+        (Array.isArray(entity.images) ? entity.images[0] : "");
+    return resolveR2MediaUrl(candidate, fallback);
+}
+
+/**
+ * Appel sécurisé à l'API Vercel de calcul de prix (avec repli local)
+ */
+async function calculatePriceViaApi(payload) {
+    try {
+        const res = await fetch(CALCULATE_PRICE_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+    } catch (err) {
+        console.warn("Repli calcul prix local (API indisponible) :", err);
+        return null;
+    }
+}
+
+/**
  * Helper d'échappement anti-XSS
  */
 function escapeHTML(str) {
@@ -40,7 +99,6 @@ export function init(container, db, auth, userId) {
         return;
     }
 
-    // Structure globale de l'interface Acheteur DAKPROELITE
     container.innerHTML = `
         <style>
             .user-welcome-card {
@@ -106,67 +164,6 @@ export function init(container, db, auth, userId) {
                 border-radius: 10px;
                 padding: 15px;
                 margin-bottom: 25px;
-            }
-            .products-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-                gap: 20px;
-            }
-            .product-card {
-                background: #0a0d14;
-                border: 1px solid #222;
-                border-radius: 12px;
-                padding: 15px;
-                display: flex;
-                flex-direction: column;
-                justify-content: space-between;
-                transition: 0.3s;
-                position: relative;
-            }
-            .product-card:hover {
-                border-color: #d4af37;
-                transform: translateY(-3px);
-            }
-            .product-img {
-                width: 100%;
-                height: 150px;
-                object-fit: cover;
-                border-radius: 8px;
-                margin-bottom: 10px;
-                border: 1px solid #333;
-                background: #12161f;
-            }
-            .product-title {
-                font-size: 14px;
-                font-weight: bold;
-                color: #fff;
-                margin-bottom: 5px;
-                line-height: 1.3;
-                display: -webkit-box;
-                -webkit-line-clamp: 2;
-                -webkit-box-orient: vertical;
-                overflow: hidden;
-            }
-            .product-price {
-                color: #22c55e;
-                font-weight: bold;
-                font-size: 15px;
-                margin-bottom: 10px;
-            }
-            .btn-add-cart {
-                background: #d4af37;
-                color: #000;
-                border: none;
-                padding: 10px;
-                border-radius: 6px;
-                font-weight: bold;
-                cursor: pointer;
-                width: 100%;
-                transition: 0.3s;
-                font-size: 13px;
-            }
-            .btn-add-cart:hover {
-                background: #f3e5ab;
             }
             .orders-list-table-container {
                 width: 100%;
@@ -266,19 +263,7 @@ export function init(container, db, auth, userId) {
                 Chargement de vos commandes...
             </div>
         </div>
-
-        <!-- Catalogue Produits Disponibles -->
-        <div class="section-title">
-            <span>🛍️ Nouveautés & Produits Disponibles</span>
-        </div>
-        <div id="productsList" class="products-grid">
-            <div style="color: #888; text-align: center; grid-column: 1/-1; padding: 20px;">
-                Chargement du catalogue...
-            </div>
-        </div>
     `;
-
-    const fallbackImage = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24' fill='none' stroke='%23d4af37' stroke-width='1.5'><rect x='3' y='3' width='18' height='18' rx='2'/><path d='M21 16l-5-5-4 5-3-3-4 4'/><circle cx='8.5' cy='8.5' r='1.5'/></svg>";
 
     // 1. CHARGEMENT DES INFOS DU PROFIL UTILISATEUR ET LIEN D'AFFILIATION
     const userProfileRef = ref(db, `users/${currentUid}`);
@@ -292,8 +277,7 @@ export function init(container, db, auth, userId) {
             const nom = data.nom || data.displayName || data.prenom || "Acheteur";
             if (nameEl) nameEl.textContent = `Bienvenue, ${nom} 👋`;
             if (emailEl) emailEl.textContent = data.email || (auth.currentUser ? auth.currentUser.email : "");
-            
-            // Gestion du lien d'affiliation
+
             const codeAff = data.codeAffiliation || data.affiliateCode || currentUid.substring(0, 8);
             const generatedLink = `${window.location.origin}/?ref=${codeAff}`;
             if (affiliateInput) affiliateInput.value = generatedLink;
@@ -304,17 +288,20 @@ export function init(container, db, auth, userId) {
         }
     });
 
-    // Copie du lien d'affiliation au clic
-    document.addEventListener("click", (e) => {
-        if (e.target && e.target.id === "copyAffiliateBtn") {
-            const affiliateInput = document.getElementById("affiliateLinkInput");
-            if (affiliateInput) {
-                navigator.clipboard.writeText(affiliateInput.value);
-                e.target.textContent = "Copié !";
-                setTimeout(() => { e.target.textContent = "Copier"; }, 2000);
+    // Copie du lien d'affiliation au clic (évite les doublons d'écouteurs)
+    if (!window.__dakproAffiliateCopyBound) {
+        window.__dakproAffiliateCopyBound = true;
+        document.addEventListener("click", (e) => {
+            if (e.target && e.target.id === "copyAffiliateBtn") {
+                const affiliateInput = document.getElementById("affiliateLinkInput");
+                if (affiliateInput) {
+                    navigator.clipboard.writeText(affiliateInput.value);
+                    e.target.textContent = "Copié !";
+                    setTimeout(() => { e.target.textContent = "Copier"; }, 2000);
+                }
             }
-        }
-    });
+        });
+    }
 
     // Suivi des commissions d'affiliation
     const affiliationRef = ref(db, `commissions_affiliation`);
@@ -337,14 +324,14 @@ export function init(container, db, auth, userId) {
     onValue(ordersRef, (snapshot) => {
         let totalSpent = 0;
         let pendingCount = 0;
-        
+
         let todayItemsCount = 0;
         let weekItemsCount = 0;
         let monthItemsCount = 0;
 
         const now = new Date();
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-        
+
         const dayOfWeek = now.getDay();
         const distanceToMonday = (dayOfWeek === 0 ? 6 : dayOfWeek - 1);
         const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - distanceToMonday).getTime();
@@ -386,21 +373,18 @@ export function init(container, db, auth, userId) {
                 if (isPaymentPending) {
                     pendingCount++;
                 } else {
-                    // Ne comptabilise dans les dépenses totales que si le paiement est validé / effectif
                     totalSpent += amount;
                 }
 
-                // Date de la commande
                 const orderTimestamp = order.date ? new Date(order.date).getTime() : 0;
                 const dateStr = order.date ? new Date(order.date).toLocaleDateString("fr-FR") : "Récents";
 
-                // Extraction des articles et comptage temporel (uniquement si le paiement n'est pas en attente bloquante)
                 let productDisplay = "";
                 let totalOrderQty = 0;
 
                 if (order.articles) {
                     const articlesArr = Object.values(order.articles);
-                    
+
                     articlesArr.forEach((item) => {
                         const qty = parseInt(item.quantite || item.qty || 1, 10);
                         totalOrderQty += qty;
@@ -414,12 +398,12 @@ export function init(container, db, auth, userId) {
 
                     const firstItem = articlesArr[0];
                     const itemTitle = firstItem.nom || firstItem.titre || "Produit DAKPROELITE";
-                    const itemImg = firstItem.image || firstItem.imageUrl || fallbackImage;
+                    const itemImg = getEntityImage(firstItem, FALLBACK_IMAGE);
 
                     if (articlesArr.length > 1) {
                         productDisplay = `
                             <div style="display:flex; align-items:center;">
-                                <img src="${escapeHTML(itemImg)}" class="item-preview-img" onerror="this.src='${fallbackImage}';">
+                                <img src="${escapeHTML(itemImg)}" class="item-preview-img" loading="lazy" onerror="this.src='${FALLBACK_IMAGE}';">
                                 <div>
                                     <div style="font-weight:bold; color:#fff;">${escapeHTML(itemTitle)}</div>
                                     <div style="font-size:11px; color:#aaa;">+ ${articlesArr.length - 1} autre(s) produit(s)</div>
@@ -429,7 +413,7 @@ export function init(container, db, auth, userId) {
                     } else {
                         productDisplay = `
                             <div style="display:flex; align-items:center;">
-                                <img src="${escapeHTML(itemImg)}" class="item-preview-img" onerror="this.src='${fallbackImage}';">
+                                <img src="${escapeHTML(itemImg)}" class="item-preview-img" loading="lazy" onerror="this.src='${FALLBACK_IMAGE}';">
                                 <span style="font-weight:bold; color:#fff;">${escapeHTML(itemTitle)}</span>
                             </div>
                         `;
@@ -458,7 +442,6 @@ export function init(container, db, auth, userId) {
 
             tableHTML += `</tbody></table>`;
             if (ordersContainer) ordersContainer.innerHTML = tableHTML;
-
         } else {
             if (ordersContainer) {
                 ordersContainer.innerHTML = `
@@ -469,7 +452,6 @@ export function init(container, db, auth, userId) {
             }
         }
 
-        // Mise à jour des compteurs statistiques temporels
         const statTodayEl = document.getElementById("statTodayCount");
         const statWeekEl = document.getElementById("statWeekCount");
         const statMonthEl = document.getElementById("statMonthCount");
@@ -482,58 +464,13 @@ export function init(container, db, auth, userId) {
         if (statTotalSpentEl) statTotalSpentEl.textContent = formatCFA(totalSpent);
         if (statPendingEl) statPendingEl.textContent = pendingCount;
     });
-
-    // 3. ÉCOUTE ET AFFICHAGE DES PUBLICATIONS (`publications`)
-    const pubRef = ref(db, "publications");
-    onValue(pubRef, (snapshot) => {
-        const listContainer = document.getElementById("productsList");
-        if (!listContainer) return;
-
-        if (snapshot.exists()) {
-            const publications = snapshot.val();
-            listContainer.innerHTML = "";
-
-            Object.keys(publications).forEach((pubId) => {
-                const pub = publications[pubId];
-                const priceNormal = parseFloat(pub.prixNormal || pub.prix || 0);
-                const pricePromo = parseFloat(pub.prixPromo || 0);
-                const effectivePrice = (pricePromo > 0 && pricePromo < priceNormal) ? pricePromo : priceNormal;
-
-                const image = pub.image || pub.imageUrl || (Array.isArray(pub.images) ? pub.images[0] : fallbackImage);
-                const title = pub.nom || pub.titre || "Produit DAKPROELITE";
-
-                const card = document.createElement("div");
-                card.className = "product-card";
-                card.innerHTML = `
-                    <img src="${escapeHTML(image)}" alt="${escapeHTML(title)}" class="product-img" onerror="this.src='${fallbackImage}';">
-                    <div>
-                        <div class="product-title">${escapeHTML(title)}</div>
-                        <div class="product-price">${formatCFA(effectivePrice)}</div>
-                    </div>
-                    <button class="btn-add-cart" id="btn-cart-${pubId}">
-                        🛒 Ajouter au panier
-                    </button>
-                `;
-
-                listContainer.appendChild(card);
-
-                const btnCart = card.querySelector(`#btn-cart-${pubId}`);
-                if (btnCart) {
-                    btnCart.addEventListener("click", () => {
-                        ajouterAuPanierDirect(pubId, db, currentUid, btnCart);
-                    });
-                }
-            });
-        } else {
-            listContainer.innerHTML = `<div style="color: #888; text-align: center; grid-column: 1/-1; padding: 20px;">Aucun produit disponible dans le catalogue pour le moment.</div>`;
-        }
-    });
 }
 
 /**
  * Fonction d'ajout au panier synchronisée dans `users/{userId}/gs/cart/{productId}` et `users/{userId}/panier/{productId}`
+ * + calcul/validation des montants via l'API Vercel (`calculate-price`)
  */
-async function ajouterAuPanierDirect(productId, db, userId, btn) {
+export async function ajouterAuPanierDirect(productId, db, userId, btn, cachedProduct = null) {
     if (!userId) {
         alert("Veuillez vous connecter pour ajouter des articles au panier.");
         return;
@@ -547,24 +484,27 @@ async function ajouterAuPanierDirect(productId, db, userId, btn) {
             btn.style.color = "#fff";
         }
 
-        const pubSnap = await get(ref(db, `publications/${productId}`));
-        if (!pubSnap.exists()) {
-            alert("Ce produit n'est plus disponible.");
-            if (btn) {
-                btn.disabled = false;
-                btn.textContent = "🛒 Ajouter au panier";
-                btn.style.background = "#d4af37";
-                btn.style.color = "#000";
+        let product = cachedProduct;
+        if (!product) {
+            const pubSnap = await get(ref(db, `publications/${productId}`));
+            if (!pubSnap.exists()) {
+                alert("Ce produit n'est plus disponible.");
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = "🛒 Ajouter au panier";
+                    btn.style.background = "#d4af37";
+                    btn.style.color = "#000";
+                }
+                return;
             }
-            return;
+            product = pubSnap.val();
         }
 
-        const product = pubSnap.val();
         const priceNormal = parseFloat(product.prixNormal || product.prix || 0);
         const pricePromo = parseFloat(product.prixPromo || 0);
-        const unitPrice = (pricePromo > 0 && pricePromo < priceNormal) ? pricePromo : priceNormal;
+        let unitPrice = (pricePromo > 0 && pricePromo < priceNormal) ? pricePromo : priceNormal;
         const title = product.nom || product.titre || "Produit DAKPROELITE";
-        const image = product.image || product.imageUrl || (Array.isArray(product.images) ? product.images[0] : "");
+        const image = getEntityImage(product, "");
 
         const cartItemRef = ref(db, `users/${userId}/gs/cart/${productId}`);
         const currentItemSnap = await get(cartItemRef);
@@ -575,13 +515,35 @@ async function ajouterAuPanierDirect(productId, db, userId, btn) {
             newQty = (parseInt(currentData.quantite || currentData.qty || 0, 10)) + 1;
         }
 
+        const apiCalc = await calculatePriceViaApi({
+            productId,
+            quantite: newQty,
+            prixNormal: priceNormal,
+            prixPromo: pricePromo,
+            prixUnitaire: unitPrice,
+            userId
+        });
+
+        let itemTotal = unitPrice * newQty;
+        if (apiCalc && typeof apiCalc === "object") {
+            const apiUnit = parseFloat(apiCalc.prixUnitaire ?? apiCalc.unitPrice ?? apiCalc.price ?? unitPrice);
+            const apiTotal = parseFloat(apiCalc.total ?? apiCalc.montantTotal ?? apiCalc.calculatedTotal ?? NaN);
+            if (!Number.isNaN(apiUnit) && apiUnit > 0) unitPrice = apiUnit;
+            if (!Number.isNaN(apiTotal) && apiTotal >= 0) {
+                itemTotal = apiTotal;
+            } else {
+                itemTotal = unitPrice * newQty;
+            }
+        }
+
         const itemPayload = {
             id: productId,
             nom: title,
             prixUnitaire: unitPrice,
             quantite: newQty,
-            total: unitPrice * newQty,
+            total: itemTotal,
             image: image,
+            r2Key: product.r2Key || "",
             dateAjout: Date.now()
         };
 
