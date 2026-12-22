@@ -430,6 +430,26 @@
     const FALLBACK_LOGO = "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
     const VARIANT_PAGE_SIZE = 40;
     const SUPPORTED_LANG_CODES = ["fr", "en", "es", "zh", "bn", "yo", "fon"];
+    const LANG_STORAGE_KEYS = [
+      "dakpro_lang", "lang", "selectedLang", "dakpro_selected_lang",
+      "dakpro_language", "site_lang", "i18nextLng"
+    ];
+
+    function normalizeLangCode(raw) {
+      if (!raw) return "";
+      let val = String(raw).trim().toLowerCase();
+      if (val.startsWith("{")) {
+        try {
+          const obj = JSON.parse(val);
+          val = String(obj?.lang || obj?.code || obj?.locale || "").trim().toLowerCase();
+        } catch (_) {}
+      }
+      val = val.replace(/_/g, "-").split("-")[0];
+      if (val === "cn" || val === "zho") val = "zh";
+      if (val === "yor") val = "yo";
+      if (val === "fongbe" || val === "ffm") val = "fon";
+      return SUPPORTED_LANG_CODES.includes(val) ? val : "";
+    }
 
     function extractMediaString(source) {
       if (!source) return "";
@@ -508,10 +528,10 @@
 
     const WHOLESALE_DEFAULTS = {
       semiBulkMinQty: 5,
-      bulkMinQty: 15,
-      semiBulkDiscountPercent: 8,
-      bulkDiscountPercent: 16,
-      cjBulkDiscountPercent: 12
+      bulkMinQty: 20,
+      semiBulkDiscountPercent: 10,
+      bulkDiscountPercent: 20,
+      cjBulkDiscountPercent: 20
     };
 
     const translations = {
@@ -584,26 +604,210 @@
         loginRequiredRedirect: "Please sign in or register as a buyer to complete payment.",
         modeDetail: "Retail", modeDemiGros: "Semi-bulk", modeGros: "Wholesale",
         moqLabel: "Min MOQ: {n} units"
+      },
+      es: {
+        name: "Español", pageTitle: "DAKPROÉLITE - Detalles del Producto", officialShop: "Tienda Oficial",
+        catalogBtn: "Catálogo", guestBadge: "Invitado", connectedBadge: "Conectado",
+        paymentConfirmedTitle: "¡Pago Confirmado!",
+        paymentConfirmedDesc: "Gracias por su compra. Su pedido y los colores elegidos se registraron correctamente.",
+        variantLabel: "Variante / Color:", stockLabel: "Stock:", unitWeightLabel: "Peso unitario:",
+        availableStock: "Disponible", outOfStock: "Agotado", inStockCount: "{n} en stock",
+        orderConditions: "Condiciones de pedido", resourcesTitle: "Recursos y Documentos Asociados",
+        resourcesNotice: "Este producto incluye acceso a PDF / Cursos exclusivos tras la validación.",
+        previewResource: "Ver vista previa del documento/curso", downloadResource: "Acceder a los recursos completos",
+        officialOffer: "Oferta Oficial", inStockBadge: "En stock", defaultProductTitle: "Artículo DAKPROÉLITE",
+        offerDescriptionTitle: "Descripción de la oferta",
+        defaultOfferDesc: "Artículo importado de alta calidad, disponible en varios colores y tallas.",
+        variantsTitle: "Variantes y Colores (Vista clara)",
+        variantsHint: "Haz clic en una variante para ver su vista previa o añadirla al carrito",
+        addToCart: "+ Añadir al carrito", addedToCart: "✓ Añadido", paidValidated: "✓ Pagado y Validado",
+        selectedCartTitle: "Carrito seleccionado", itemSingular: "artículo", itemPlural: "artículos",
+        qtyActiveVariant: "Cantidad (variante activa):", totalExactWeight: "Peso total exacto:",
+        itemsSubtotal: "Subtotal artículos", bulkSavingsLabel: "Ahorro por volumen:",
+        shippingFeeLabel: "Envío", byWeight: "según peso",
+        customsFeeLabel: "Aduana / Despacho:", completeTotalLabel: "Total Completo:",
+        deliveryInfoTitle: "Información de entrega", fullNameLabel: "Nombre y Apellido *",
+        phoneLabel: "Teléfono (MoMo / WhatsApp) *", countryLabel: "País *", cityLabel: "Ciudad *",
+        addressLabel: "Dirección completa *",
+        paymentMethodsText: "Métodos de pago aceptados vía FedaPay (Mobile Money y Tarjetas)",
+        payOnlineBtn: "Pagar en línea (MoMo / Tarjeta - FedaPay)",
+        officialAnnouncement: "⚡ Anuncio Oficial",
+        welcomeText: "¡Bienvenido a DAKPROÉLITE, su plataforma internacional de referencia!",
+        navAndHelp: "Ayuda", quickSupport: "Soporte", helpCenter: "Centro de ayuda", myAccount: "Mi Cuenta",
+        rulesAndLegal: "Legal", internalRules: "Reglamento", privacyPolicy: "Privacidad",
+        earnMoney: "Ganar", ambassadorProgram: "Embajador", becomeSeller: "🛍️ Vendedor",
+        loginRequiredRedirect: "Inicia sesión o regístrate como comprador para completar el pago.",
+        modeDetail: "Detalle", modeDemiGros: "Medio mayoreo", modeGros: "Mayoreo",
+        moqLabel: "MOQ mín.: {n} uds."
+      },
+      zh: {
+        name: "中文", pageTitle: "DAKPROÉLITE - 商品详情", officialShop: "官方旗舰店",
+        catalogBtn: "目录", guestBadge: "访客", connectedBadge: "已登录",
+        paymentConfirmedTitle: "支付已确认！",
+        paymentConfirmedDesc: "感谢您的购买，您的订单和所选颜色已成功记录。",
+        variantLabel: "款式 / 颜色：", stockLabel: "库存：", unitWeightLabel: "单件重量：",
+        availableStock: "有货", outOfStock: "售罄", inStockCount: "库存 {n} 件",
+        orderConditions: "订购条件", resourcesTitle: "相关资源与文档",
+        resourcesNotice: "确认后可访问专属 PDF / 课程资料。",
+        previewResource: "查看文档/课程预览", downloadResource: "获取完整资源",
+        officialOffer: "官方优惠", inStockBadge: "有货", defaultProductTitle: "DAKPROÉLITE 商品",
+        offerDescriptionTitle: "商品描述",
+        defaultOfferDesc: "高品质进口商品，多种颜色和尺码可选。",
+        variantsTitle: "款式与颜色（清晰预览）",
+        variantsHint: "点击款式查看预览或加入购物车",
+        addToCart: "+ 加入购物车", addedToCart: "✓ 已加入", paidValidated: "✓ 已支付并确认",
+        selectedCartTitle: "已选购物车", itemSingular: "件", itemPlural: "件",
+        qtyActiveVariant: "数量（当前款式）：", totalExactWeight: "精确总重量：",
+        itemsSubtotal: "商品小计", bulkSavingsLabel: "批发/阶梯优惠：",
+        shippingFeeLabel: "运费", byWeight: "按重量",
+        customsFeeLabel: "关税 / 清关：", completeTotalLabel: "合计总额：",
+        deliveryInfoTitle: "收货信息", fullNameLabel: "姓名 *",
+        phoneLabel: "联系电话（MoMo / WhatsApp）*", countryLabel: "国家 *", cityLabel: "城市 *",
+        addressLabel: "详细地址 *",
+        paymentMethodsText: "通过 FedaPay 支持移动支付与银行卡",
+        payOnlineBtn: "在线支付（MoMo / 银行卡 - FedaPay）",
+        officialAnnouncement: "⚡ 官方公告",
+        welcomeText: "欢迎来到 DAKPROÉLITE，您的国际优选平台！",
+        navAndHelp: "帮助", quickSupport: "客服", helpCenter: "帮助中心", myAccount: "我的账户",
+        rulesAndLegal: "法律", internalRules: "规则", privacyPolicy: "隐私政策",
+        earnMoney: "赚取", ambassadorProgram: "大使计划", becomeSeller: "🛍️ 卖家",
+        loginRequiredRedirect: "请以买家身份登录或注册以完成支付。",
+        modeDetail: "零售", modeDemiGros: "半批发", modeGros: "批发",
+        moqLabel: "起订量：{n} 件"
+      },
+      bn: {
+        name: "বাংলা", pageTitle: "DAKPROÉLITE - পণ্যের বিবরণ", officialShop: "অফিশিয়াল স্টোর",
+        catalogBtn: "ক্যাটালগ", guestBadge: "অতিথি", connectedBadge: "সংযুক্ত",
+        paymentConfirmedTitle: "পেমেন্ট নিশ্চিত হয়েছে!",
+        paymentConfirmedDesc: "আপনার ক্রয়ের জন্য ধন্যবাদ। আপনার অর্ডার ও নির্বাচিত রঙ সংরক্ষিত হয়েছে।",
+        variantLabel: "ভ্যারিয়েন্ট / রঙ:", stockLabel: "স্টক:", unitWeightLabel: "একক ওজন:",
+        availableStock: "উপলব্ধ", outOfStock: "স্টক শেষ", inStockCount: "{n}টি স্টকে আছে",
+        orderConditions: "অর্ডারের শর্তাবলী", resourcesTitle: "সংযুক্ত নথি ও রিসোর্স",
+        resourcesNotice: "যাচাইয়ের পর এক্সক্লুসিভ PDF / কোর্স উপকরণে অ্যাক্সেস পাবেন।",
+        previewResource: "নথি/কোর্সের প্রিভিউ দেখুন", downloadResource: "সম্পূর্ণ রিসোর্স দেখুন",
+        officialOffer: "অফিশিয়াল অফার", inStockBadge: "স্টকে আছে", defaultProductTitle: "DAKPROÉLITE পণ্য",
+        offerDescriptionTitle: "অফারের বিবরণ",
+        defaultOfferDesc: "উচ্চমানের আমদানিকৃত পণ্য, একাধিক রঙ ও সাইজে উপলব্ধ।",
+        variantsTitle: "ভ্যারিয়েন্ট ও রঙ",
+        variantsHint: "প্রিভিউ দেখতে ক্লিক করুন বা কার্টে যোগ করুন",
+        addToCart: "+ কার্টে যোগ করুন", addedToCart: "✓ যোগ হয়েছে", paidValidated: "✓ পেইড ও নিশ্চিত",
+        selectedCartTitle: "নির্বাচিত কার্ট", itemSingular: "টি পণ্য", itemPlural: "টি পণ্য",
+        qtyActiveVariant: "পরিমাণ (সক্রিয় ভ্যারিয়েন্ট):", totalExactWeight: "মোট ওজন:",
+        itemsSubtotal: "পণ্যের সাবটোটাল", bulkSavingsLabel: "পাইকারি সাশ্রয়:",
+        shippingFeeLabel: "পরিবহন ফি", byWeight: "ওজন অনুযায়ী",
+        customsFeeLabel: "কাস্টমস / ক্লিয়ারেন্স:", completeTotalLabel: "সর্বমোট:",
+        deliveryInfoTitle: "ডেলিভারির তথ্য", fullNameLabel: "পুরো নাম *",
+        phoneLabel: "ফোন নম্বর (MoMo / WhatsApp) *", countryLabel: "দেশ *", cityLabel: "শহর *",
+        addressLabel: "সম্পূর্ণ ঠিকানা *",
+        paymentMethodsText: "FedaPay-এর মাধ্যমে মোবাইল মানি ও কার্ড গ্রহণযোগ্য",
+        payOnlineBtn: "অনলাইনে পেমেন্ট করুন (MoMo / কার্ড - FedaPay)",
+        officialAnnouncement: "⚡ অফিশিয়াল ঘোষণা",
+        welcomeText: "DAKPROÉLITE-এ আপনাকে স্বাগতম!",
+        navAndHelp: "সাহায্য", quickSupport: "সাপোর্ট", helpCenter: "হেল্প সেন্টার", myAccount: "আমার অ্যাকাউন্ট",
+        rulesAndLegal: "আইনগত", internalRules: "নিয়মাবলী", privacyPolicy: "গোপনীয়তা নীতি",
+        earnMoney: "আয়", ambassadorProgram: "অ্যাম্বাসেডর", becomeSeller: "🛍️ বিক্রেতা",
+        loginRequiredRedirect: "পেমেন্ট সম্পন্ন করতে ক্রেতা হিসেবে লগইন বা সাইন আপ করুন।",
+        modeDetail: "খুচরা", modeDemiGros: "আধা-পাইকারি", modeGros: "পাইকারি",
+        moqLabel: "সর্বনিম্ন MOQ: {n}টি"
+      },
+      yo: {
+        name: "Yorùbá", pageTitle: "DAKPROÉLITE - Àlàyé Ọjà", officialShop: "Ilé-ìtajà Òṣìṣẹ́",
+        catalogBtn: "Àkójọ Ọjà", guestBadge: "Àlejò", connectedBadge: "Ó ti wọlé",
+        paymentConfirmedTitle: "Ìsanwó ti jẹ́rìí!",
+        paymentConfirmedDesc: "A dúpẹ́ fún rírà yín. A ti gba àṣẹ yín àti àwọ̀ tí ẹ yàn.",
+        variantLabel: "Ìrísí / Àwọ̀:", stockLabel: "Ìṣúra:", unitWeightLabel: "Ìwọ̀n kọ̀ọ̀kan:",
+        availableStock: "Ó wà", outOfStock: "Ó tán", inStockCount: "{n} wà ní ìṣúra",
+        orderConditions: "Àwọn àdéhùn àṣẹ", resourcesTitle: "Àwọn Ìwé àti Ohun Èlò",
+        resourcesNotice: "Ọjà yìí ní ààyè sí PDF / Ẹ̀kọ́ lẹ́yìn ìfọwọ́sí.",
+        previewResource: "Wo àyẹ̀wò ìwé/ẹ̀kọ́", downloadResource: "Gba gbogbo ohun èlò",
+        officialOffer: "Ìfilọ̀ Òṣìṣẹ́", inStockBadge: "Ó wà", defaultProductTitle: "Ọjà DAKPROÉLITE",
+        offerDescriptionTitle: "Àpèjúwe Ìfilọ̀",
+        defaultOfferDesc: "Ọjà tó dára, ó wà ní oríṣiríṣi àwọ̀ àti ìwọ̀n.",
+        variantsTitle: "Àwọn Ìrísí & Àwọ̀",
+        variantsHint: "Tẹ̀ ọn láti wo àwòrán tàbí fi sínú àpò",
+        addToCart: "+ Fi sínú àpò", addedToCart: "✓ A ti fi kún un", paidValidated: "✓ A ti sanwó",
+        selectedCartTitle: "Àpò tí a yàn", itemSingular: "ohun kan", itemPlural: "àwọn ohun",
+        qtyActiveVariant: "Iye (ìrísí lọ́wọ́):", totalExactWeight: "Àpapọ̀ ìwọ̀n:",
+        itemsSubtotal: "Àpapọ̀ ọjà", bulkSavingsLabel: "Ìfowópamọ́ púpọ̀:",
+        shippingFeeLabel: "Owó ìrìnnà", byWeight: "nípasẹ̀ ìwọ̀n",
+        customsFeeLabel: "Àṣà / Ìgbàlà:", completeTotalLabel: "Àpapọ̀ Gbogbo:",
+        deliveryInfoTitle: "Ìwífún Ìfijiṣẹ́", fullNameLabel: "Orúkọ kíkún *",
+        phoneLabel: "Nọ́mbà fóònù (MoMo / WhatsApp) *", countryLabel: "Orílẹ̀-èdè *", cityLabel: "Ìlú *",
+        addressLabel: "Àdírẹ́sì kíkún *",
+        paymentMethodsText: "Àwọn ọ̀nà ìsanwó nípasẹ̀ FedaPay (MoMo & Káàdì)",
+        payOnlineBtn: "Sanwó lórí ayélujára (MoMo / Káàdì - FedaPay)",
+        officialAnnouncement: "⚡ Ìfilọ̀ Òṣìṣẹ́",
+        welcomeText: "Káàbọ̀ sí DAKPROÉLITE!",
+        navAndHelp: "Ìrànlọ́wọ́", quickSupport: "Àtìlẹ́yìn", helpCenter: "Ilé-ìrànlọ́wọ́", myAccount: "Àkọọlẹ Mi",
+        rulesAndLegal: "Òfin", internalRules: "Ìlànà", privacyPolicy: "Àṣírí",
+        earnMoney: "Gbé owó", ambassadorProgram: "Aṣojú", becomeSeller: "🛍️ Olùtajà",
+        loginRequiredRedirect: "Jọ̀wọ́ wọlé gẹ́gẹ́ bí olùrà láti parí ìsanwó.",
+        modeDetail: "Kékeré", modeDemiGros: "Ààrin", modeGros: "Púpọ̀",
+        moqLabel: "Kéré jù: {n}"
+      },
+      fon: {
+        name: "Fɔ̀ngbè", pageTitle: "DAKPROÉLITE - Nǔ ɔ́ sín xó", officialShop: "Glɛ̌tɛn Axɔ́si tɔn",
+        catalogBtn: "Nǔ lɛ́", guestBadge: "Jonɔ", connectedBadge: "Biɔ́ mɛ",
+        paymentConfirmedTitle: "Akɔ́nxɔ́ ɔ́ yí gbe!",
+        paymentConfirmedDesc: "A kú dɔ́ nú xɔ́xɔ́ towe. Nǔ ɔ́ kpo wɔ́nkán ɔ́ kpo nɔ́ te.",
+        variantLabel: "Wɔ́nkán / Nǔɖɔ̌:", stockLabel: "Nǔ ɖò axɔ́:", unitWeightLabel: "Kpikpe ɖokpo:",
+        availableStock: "É ɖò fí", outOfStock: "É vɔ́", inStockCount: "{n} ɖò fí",
+        orderConditions: "Nǔɖɔ̌ nǔxɔ́xɔ́ tɔn", resourcesTitle: "Wéma kpó Nǔ kpɔ́ntɔ́ lɛ́ kpó",
+        resourcesNotice: "Nǔ ɔ́ nɔ́ na PDF / Kplɔ́nkplɔ́n hwɛ̌ nú akɔ́nxɔ́.",
+        previewResource: "Kpɔ́n wéma ɔ́", downloadResource: "Yí nǔ lɛ́ bí",
+        officialOffer: "Nǔxɔ́xɔ́ Axɔ́si", inStockBadge: "É ɖò fí", defaultProductTitle: "Nǔ DAKPROÉLITE",
+        offerDescriptionTitle: "Tinmɛ nǔ ɔ́ tɔn",
+        defaultOfferDesc: "Nǔ ɖagbe, é ɖò wɔ́nkán vɔ̌vɔ̌ lɛ́ mɛ.",
+        variantsTitle: "Wɔ́nkán lɛ́",
+        variantsHint: "Zín ɖokpo bo kpɔ́n abɔ́ sɔ́ ɛ́ ɖò sáká mɛ",
+        addToCart: "+ Sɔ́ ɖò sáká mɛ", addedToCart: "✓ É ɖò mɛ", paidValidated: "✓ A sú akwɛ́",
+        selectedCartTitle: "Sáká ɔ́", itemSingular: "nǔ ɖokpo", itemPlural: "nǔ lɛ́",
+        qtyActiveVariant: "Nǔjíjlɛ́:", totalExactWeight: "Kpikpe bí:",
+        itemsSubtotal: "Nǔ lɛ́ sín akwɛ́", bulkSavingsLabel: "Akɔ́nkpinkpɔn:",
+        shippingFeeLabel: "Zɔ̌nlin akwɛ́", byWeight: "gbɔn kpikpe",
+        customsFeeLabel: "Douane:", completeTotalLabel: "Akwɛ́ bí:",
+        deliveryInfoTitle: "Fí ɔ́ nɔ́ yí nǔ ɖe", fullNameLabel: "Nyikɔ *",
+        phoneLabel: "Alokan (MoMo / WhatsApp) *", countryLabel: "Tò *", cityLabel: "Toxó *",
+        addressLabel: "Fí ɔ́ *",
+        paymentMethodsText: "Akwɛ́ súsú gbɔn FedaPay (MoMo & Carte)",
+        payOnlineBtn: "Sú akwɛ́ (MoMo / Carte - FedaPay)",
+        officialAnnouncement: "⚡ Wɛ̌n Axɔ́si",
+        welcomeText: "Sɔ́ mɔ́ ɖò DAKPROÉLITE!",
+        navAndHelp: "Alɔdómɛ", quickSupport: "Alɔdómɛ", helpCenter: "Fí alɔdómɛ", myAccount: "Compte ce",
+        rulesAndLegal: "Sɛ́n", internalRules: "Sɛ́n lɛ́", privacyPolicy: "Nǔgbɛ́",
+        earnMoney: "Mɔ akwɛ́", ambassadorProgram: "Afɔsɔ́ɖótetɔ́", becomeSeller: "🛍️ Sàtɔ́",
+        loginRequiredRedirect: "Byɔ́ mɛ bo sú akwɛ́.",
+        modeDetail: "Kpɛví", modeDemiGros: "Tɛ́ntin", modeGros: "Súkpɔ́",
+        moqLabel: "Kpɛví hugǎn: {n}"
       }
     };
 
     function detectInitialLang() {
       const params = new URLSearchParams(window.location.search);
-      const urlLang = (params.get("lang") || params.get("hl") || "").toLowerCase().trim();
-      if (SUPPORTED_LANG_CODES.includes(urlLang)) {
-        try {
-          localStorage.setItem("dakpro_lang", urlLang);
-          sessionStorage.setItem("dakpro_lang", urlLang);
-        } catch (_) {}
-        return urlLang;
+      for (const pName of ["lang", "hl", "locale", "language"]) {
+        const norm = normalizeLangCode(params.get(pName));
+        if (norm) return norm;
       }
+
+      if (window.location.hash && window.location.hash.includes("lang=")) {
+        try {
+          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+          const normHash = normalizeLangCode(hashParams.get("lang"));
+          if (normHash) return normHash;
+        } catch (_) {}
+      }
+
       for (const store of [sessionStorage, localStorage]) {
-        try {
-          const val = (store.getItem("dakpro_lang") || store.getItem("lang") || "").toLowerCase().trim();
-          if (SUPPORTED_LANG_CODES.includes(val)) return val;
-        } catch (_) {}
+        for (const key of LANG_STORAGE_KEYS) {
+          try {
+            const norm = normalizeLangCode(store.getItem(key));
+            if (norm) return norm;
+          } catch (_) {}
+        }
       }
-      return "fr";
+
+      const navLang = normalizeLangCode(navigator.language || (navigator.languages && navigator.languages[0]) || "");
+      return navLang || "fr";
     }
 
     let currentLang = detectInitialLang();
@@ -746,7 +950,7 @@
     }
 
     function extrairePaliersGros(p, prixBase) {
-      if (!p || typeof p !== 'object') return [];
+      if (!p || typeof p !== 'object' || prixBase <= 0) return [];
       const rawList = p.wholesaleTiers || p.paliers || p.tiers || p.priceTiers || p.bulkPrices || p.wholesalePrices || p.cjTiers || [];
       const entries = Array.isArray(rawList) ? rawList : (rawList && typeof rawList === 'object' ? Object.values(rawList) : []);
       const normalized = [];
@@ -758,60 +962,81 @@
         const remisePct = Number(t.discountPct ?? t.discountPercent ?? t.remisePct ?? 0);
         if (!isNaN(minQty) && minQty >= 1) {
           if (prixTier > 0) normalized.push({ min: minQty, prix: Math.round(prixTier) });
-          else if (remisePct > 0 && prixBase > 0) normalized.push({ min: minQty, prix: Math.max(1, Math.round(prixBase * (1 - remisePct / 100))) });
+          else if (remisePct > 0) normalized.push({ min: minQty, prix: Math.max(1, Math.round(prixBase * (1 - remisePct / 100))) });
         }
       });
 
-      if (normalized.length > 0) return normalized.sort((a, b) => a.min - b.min);
+      if (normalized.length > 0) {
+        const sorted = normalized.sort((a, b) => a.min - b.min);
+        if (sorted[0].min > 1) sorted.unshift({ min: 1, prix: Math.round(prixBase) });
+        return sorted;
+      }
 
+      const isCj = detecterSourceCj(p);
+      const moq = extraireMoq(p);
       const prixGrosDirect = Number(p.prixGros ?? p.wholesalePrice ?? p.bulkPrice ?? p.cjWholesalePrice ?? 0);
       const hasBulkFlag = Boolean(
         prixGrosDirect > 0 ||
-        extraireMoq(p) > 1 ||
-        detecterSourceCj(p) ||
+        moq > 1 ||
+        isCj ||
         /gros|wholesale|bulk|cj/i.test(String(p.modeVente || p.venteType || p.typeOffre || ''))
       );
 
-      if (!hasBulkFlag || prixBase <= 0) return [];
+      if (!hasBulkFlag) return [];
 
-      const isCj = detecterSourceCj(p);
-      const tier1Min = Math.max(1, extraireMoq(p));
-      const tier2Min = Math.max(tier1Min + 4, WHOLESALE_DEFAULTS.semiBulkMinQty);
-      const tier3Min = Math.max(tier2Min + 10, WHOLESALE_DEFAULTS.bulkMinQty);
+      const tier2Min = Math.max(2, WHOLESALE_DEFAULTS.semiBulkMinQty);
+      const tier3Min = Math.max(tier2Min + 1, WHOLESALE_DEFAULTS.bulkMinQty);
+      const prixDemiGros = Math.max(1, Math.round(prixBase * (1 - WHOLESALE_DEFAULTS.semiBulkDiscountPercent / 100)));
+      const prixGros = (prixGrosDirect > 0 && prixGrosDirect < prixBase)
+        ? Math.round(prixGrosDirect)
+        : Math.max(1, Math.round(prixBase * (1 - (isCj ? WHOLESALE_DEFAULTS.cjBulkDiscountPercent : WHOLESALE_DEFAULTS.bulkDiscountPercent) / 100)));
 
-      const tiers = [
+      return [
         { min: 1, prix: Math.round(prixBase) },
-        { min: tier2Min, prix: Math.max(1, Math.round(prixBase * (1 - WHOLESALE_DEFAULTS.semiBulkDiscountPercent / 100))) }
-      ];
-
-      if (prixGrosDirect > 0 && prixGrosDirect < prixBase) {
-        tiers.push({ min: Math.max(tier1Min, tier3Min), prix: Math.round(prixGrosDirect) });
-      } else {
-        const pct = isCj ? WHOLESALE_DEFAULTS.cjBulkDiscountPercent : WHOLESALE_DEFAULTS.bulkDiscountPercent;
-        tiers.push({ min: tier3Min, prix: Math.max(1, Math.round(prixBase * (1 - pct / 100))) });
-      }
-
-      return tiers.sort((a, b) => a.min - b.min);
+        { min: tier2Min, prix: prixDemiGros },
+        { min: tier3Min, prix: prixGros }
+      ].sort((a, b) => a.min - b.min);
     }
 
     function resoudrePrixUnitairePalier(paliers, prixBase, quantiteTotale) {
       if (!Array.isArray(paliers) || paliers.length === 0) {
-        return { prixUnitaire: prixBase, regime: 'detail', palierActif: null };
+        return { prixUnitaire: Math.round(prixBase), regime: 'detail', palierActif: null };
       }
       let actif = paliers[0];
       for (const tier of paliers) {
         if (quantiteTotale >= tier.min) actif = tier;
       }
       let regime = 'detail';
-      if (actif.min >= WHOLESALE_DEFAULTS.bulkMinQty || (paliers.length >= 3 && actif === paliers[paliers.length - 1])) {
+      if (actif.min >= WHOLESALE_DEFAULTS.bulkMinQty || (paliers.length >= 3 && actif === paliers[paliers.length - 1] && quantiteTotale >= actif.min)) {
         regime = 'gros';
       } else if (actif.min >= WHOLESALE_DEFAULTS.semiBulkMinQty) {
         regime = 'demi_gros';
       }
-      return { prixUnitaire: actif.prix, regime, palierActif: actif };
+      return { prixUnitaire: Math.round(actif.prix), regime, palierActif: actif };
     }
 
-    function mettreAJourAffichageGrossiste(p, paliers, moq, regime, palierActif, devise) {
+    window.appliquerPalierQuantite = function(minQty) {
+      const target = Math.max(1, parseInt(minQty, 10) || 1);
+      const v = window.varianteSelectionnee;
+      const stockInfo = formaterStock(v ? v.stock : window.produitCourant?.stock);
+      const finalQty = (stockInfo.maxQte !== null && target > stockInfo.maxQte) ? stockInfo.maxQte : target;
+
+      window.quantitePanierCount = finalQty;
+      const qteEl = document.getElementById('quantitePanier');
+      if (qteEl) qteEl.innerText = String(finalQty);
+
+      if (v && window.panierVariantes.length > 0) {
+        const item = window.panierVariantes.find(it => it.id === v.id && it.nom === v.nom);
+        if (item) {
+          item.quantite = finalQty;
+          rendrePanierVariantes();
+        }
+      }
+      calculerTotal();
+      afficherToast(`${finalQty}`);
+    };
+
+    function mettreAJourAffichageGrossiste(p, paliers, moq, regime, palierActif, devise, totalArticles) {
       const bloc = document.getElementById('blocInfosGrossiste');
       const badgeMoq = document.getElementById('infoMoqBadge');
       const badgeCj = document.getElementById('badgeSourceCj');
@@ -836,7 +1061,9 @@
       }
 
       if (detailPalier) {
-        detailPalier.textContent = palierActif ? `${tr(regime === 'gros' ? 'modeGros' : regime === 'demi_gros' ? 'modeDemiGros' : 'modeDetail')} ≥ ${palierActif.min}` : tr('modeDetail');
+        detailPalier.textContent = palierActif
+          ? `${tr(regime === 'gros' ? 'modeGros' : regime === 'demi_gros' ? 'modeDemiGros' : 'modeDetail')} ≥ ${palierActif.min}`
+          : tr('modeDetail');
       }
 
       if (!bloc || !listePaliers) return;
@@ -857,10 +1084,11 @@
 
       listePaliers.innerHTML = paliers.map((t) => {
         const isCurrent = palierActif && t.min === palierActif.min && t.prix === palierActif.prix;
+        const isUnlocked = totalArticles >= t.min;
         return `
-          <span class="px-2.5 py-1 rounded-lg border text-[10px] font-bold ${isCurrent ? 'bg-[#d4af37]/20 border-[#d4af37] text-[#f3e5ab]' : 'bg-slate-950/90 border-slate-700 text-slate-300'}">
+          <button type="button" onclick="window.appliquerPalierQuantite(${Number(t.min)})" class="px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-all cursor-pointer ${isCurrent ? 'bg-[#d4af37]/20 border-[#d4af37] text-[#f3e5ab]' : (isUnlocked ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300' : 'bg-slate-950/90 border-slate-700 text-slate-300 hover:border-[#d4af37]/60')}">
             ${escapeHtml(t.min)}+ : ${escapeHtml(Number(t.prix).toLocaleString('fr-FR'))} ${escapeHtml(devise)}
-          </span>
+          </button>
         `;
       }).join('');
     }
@@ -1020,8 +1248,9 @@
       const totalQte = window.panierVariantes.reduce((acc, item) => acc + item.quantite, 0);
       compteur.innerText = `${totalQte} ${totalQte > 1 ? tr('itemPlural') : tr('itemSingular')}`;
       const devise = window.produitCourant?.devise || 'FCFA';
-      const paliers = extrairePaliersGros(window.produitCourant || {}, Number(window.produitCourant?.prixPromo || window.produitCourant?.prix || 0));
-      const { prixUnitaire } = resoudrePrixUnitairePalier(paliers, Number(window.varianteSelectionnee?.prix || window.produitCourant?.prixPromo || window.produitCourant?.prix || 0), totalQte);
+      const prixBaseRef = Number(window.varianteSelectionnee?.prix || window.produitCourant?.prixPromo || window.produitCourant?.prix || 0);
+      const paliers = extrairePaliersGros(window.produitCourant || {}, prixBaseRef);
+      const { prixUnitaire } = resoudrePrixUnitairePalier(paliers, prixBaseRef, totalQte);
 
       liste.innerHTML = window.panierVariantes.map((item, idx) => {
         const unit = paliers.length > 0 ? prixUnitaire : item.prix;
@@ -1078,10 +1307,8 @@
       const v = window.varianteSelectionnee;
       const stockInfo = formaterStock(v ? v.stock : window.produitCourant?.stock);
       if (stockInfo.estEpuise) { afficherToast(tr('outOfStock')); return; }
-      const moq = extraireMoq(window.produitCourant || {});
       let prochaineQte = window.quantitePanierCount + delta;
       if (prochaineQte < 1) prochaineQte = 1;
-      if (delta > 0 && window.quantitePanierCount < moq && moq > 1) prochaineQte = moq;
       if (stockInfo.maxQte !== null && prochaineQte > stockInfo.maxQte) prochaineQte = stockInfo.maxQte;
       window.quantitePanierCount = prochaineQte;
       document.getElementById('quantitePanier').innerText = window.quantitePanierCount;
@@ -1138,7 +1365,21 @@
       const total = sousTotal + transport + douane;
       const prixAffiche = paliers.length > 0 ? prixUnitaire : (window.varianteSelectionnee?.prix || lignes[0]?.prix || 0);
 
-      mettreAJourAffichageGrossiste(p, paliers, moq, regime, palierActif, devise);
+      mettreAJourAffichageGrossiste(p, paliers, moq, regime, palierActif, devise, totalArticles);
+
+      const elPrixNormal = document.getElementById('prixNormal');
+      const prixCatalogueNormal = Number(p.prixNormal) || 0;
+      if (elPrixNormal) {
+        if (prixCatalogueNormal > prixAffiche) {
+          elPrixNormal.innerText = `${prixCatalogueNormal.toLocaleString('fr-FR')} ${devise}`;
+          elPrixNormal.classList.remove('hidden');
+        } else if (economies > 0 && prixBaseRef > prixAffiche) {
+          elPrixNormal.innerText = `${Math.round(prixBaseRef).toLocaleString('fr-FR')} ${devise}`;
+          elPrixNormal.classList.remove('hidden');
+        } else {
+          elPrixNormal.classList.add('hidden');
+        }
+      }
 
       const ligneEco = document.getElementById('ligneEconomieGros');
       const montantEco = document.getElementById('economieGrosMontant');
@@ -1611,13 +1852,17 @@
       if (cat) document.getElementById('badgeCategorie').innerText = cat;
 
       const pPromo = Number(p.prixPromo) || Number(p.prix) || 0;
-      const pNormal = Number(p.prixNormal) || (pPromo ? Math.round(pPromo * 1.25) : 0);
+      const pNormal = Number(p.prixNormal) || 0;
       const devise = p.devise || "FCFA";
       document.getElementById('prixPromo').innerText = `${pPromo.toLocaleString('fr-FR')} ${devise}`;
-      if (pNormal > pPromo) {
-        const elPrixNormal = document.getElementById('prixNormal');
-        elPrixNormal.innerText = `${pNormal.toLocaleString('fr-FR')} ${devise}`;
-        elPrixNormal.classList.remove('hidden');
+      const elPrixNormal = document.getElementById('prixNormal');
+      if (elPrixNormal) {
+        if (pNormal > pPromo) {
+          elPrixNormal.innerText = `${pNormal.toLocaleString('fr-FR')} ${devise}`;
+          elPrixNormal.classList.remove('hidden');
+        } else {
+          elPrixNormal.classList.add('hidden');
+        }
       }
 
       const mainImgs = collecterCandidatsImagesProduit(p);
@@ -1759,22 +2004,44 @@
       }
     };
 
-    function appliquerTraductionPage(lang) {
-      if (!SUPPORTED_LANG_CODES.includes(lang)) return;
-      currentLang = lang;
-      document.documentElement.lang = lang;
+    function persisterLangue(lang) {
+      for (const store of [localStorage, sessionStorage]) {
+        for (const key of LANG_STORAGE_KEYS) {
+          try { store.setItem(key, lang); } catch (_) {}
+        }
+      }
       try {
-        localStorage.setItem("dakpro_lang", lang);
-        sessionStorage.setItem("dakpro_lang", lang);
-      } catch (e) {}
+        const url = new URL(window.location.href);
+        if (url.searchParams.get("lang") !== lang) {
+          url.searchParams.set("lang", lang);
+          window.history.replaceState({}, "", url.toString());
+        }
+      } catch (_) {}
+    }
 
-      const dict = translations[lang] || translations.fr;
+    function synchroniserLiensLangue(lang) {
+      document.querySelectorAll('a[href="index.html"]').forEach((a) => {
+        a.setAttribute("href", `index.html?lang=${encodeURIComponent(lang)}`);
+      });
+    }
+
+    function appliquerTraductionPage(lang) {
+      const normalized = normalizeLangCode(lang);
+      if (!normalized) return;
+      currentLang = normalized;
+      document.documentElement.lang = normalized;
+      document.documentElement.dir = "ltr";
+      persisterLangue(normalized);
+      synchroniserLiensLangue(normalized);
+
+      const dict = translations[normalized] || translations.fr;
       document.title = dict.pageTitle || translations.fr.pageTitle;
       const label = document.getElementById('currentLangLabel');
-      if (label) label.innerText = dict.name || lang.toUpperCase();
+      if (label) label.innerText = dict.name || normalized.toUpperCase();
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const key = el.getAttribute("data-i18n");
-        if (dict[key]) el.textContent = dict[key];
+        const val = dict[key] ?? translations.fr[key];
+        if (val) el.textContent = val;
       });
       mettreAJourEtatConnexionUI(auth.currentUser || (window.estConnecte ? { uid: window.currentUserUID } : null));
       if (window.produitCourant) {
@@ -1783,7 +2050,13 @@
         rafraichirStyleCartesVariantes();
         calculerTotal();
       }
+      try {
+        const cachedAnn = JSON.parse(localStorage.getItem("dakpro_cached_announcement") || "null");
+        if (cachedAnn?.data) applyAnnouncementData(cachedAnn.data);
+      } catch (_) {}
     }
+
+    window.setDakproLang = appliquerTraductionPage;
 
     async function chargerAnnonceFooter() {
       try {
@@ -1812,10 +2085,38 @@
       if (textEl && tText) textEl.textContent = String(tText).trim();
     }
 
-    document.getElementById("langMainBtn")?.addEventListener("click", (e) => { e.stopPropagation(); document.getElementById("langMenu")?.classList.toggle("show"); });
-    document.addEventListener("click", () => document.getElementById("langMenu")?.classList.remove("show"));
+    const langMainBtn = document.getElementById("langMainBtn");
+    const langMenu = document.getElementById("langMenu");
+    langMainBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      langMenu?.classList.toggle("show");
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest?.(".lang-dropdown-wrapper")) {
+        langMenu?.classList.remove("show");
+      }
+    });
     document.querySelectorAll(".lang-option").forEach(btn => {
-      btn.addEventListener("click", () => { appliquerTraductionPage(btn.dataset.lang); document.getElementById("langMenu")?.classList.remove("show"); });
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const chosen = btn.dataset.lang || btn.getAttribute("data-lang");
+        appliquerTraductionPage(chosen);
+        langMenu?.classList.remove("show");
+      });
+    });
+
+    window.addEventListener("storage", (e) => {
+      if (!e.key || LANG_STORAGE_KEYS.includes(e.key)) {
+        const nextLang = detectInitialLang();
+        if (nextLang && nextLang !== currentLang) appliquerTraductionPage(nextLang);
+      }
+    });
+
+    window.addEventListener("pageshow", () => {
+      const nextLang = detectInitialLang();
+      if (nextLang && nextLang !== currentLang) appliquerTraductionPage(nextLang);
     });
 
     function initialiserPage() {
