@@ -219,7 +219,10 @@
           <div id="sectionVariantes" class="pt-3 border-t border-slate-800 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <h4 data-i18n="variantsTitle" class="text-xs font-bold uppercase tracking-wider text-[#d4af37]">Variantes &amp; Couleurs (Aperçu clair)</h4>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-[#d4af37]">
+                  <span data-i18n="variantsTitle">Variantes &amp; Couleurs (Aperçu clair)</span>
+                  <span id="compteurVariantesTotal" class="ml-1.5 text-[10px] text-emerald-300"></span>
+                </h4>
                 <p data-i18n="variantsHint" class="text-[10px] text-slate-400">Cliquez sur une variante pour voir son aperçu net ou ajoutez-la au panier</p>
               </div>
               <div class="flex items-center gap-1.5">
@@ -227,7 +230,18 @@
                 <button type="button" onclick="deplacerCarrouselVariantes(240)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-[#d4af37] font-bold text-xs flex items-center justify-center border border-slate-700">›</button>
               </div>
             </div>
+
+            <div id="barreFiltreVariantes" class="hidden flex items-center gap-2">
+              <input id="filtreVariantesInput" type="search" oninput="window.filtrerVariantes(this.value)" placeholder="Rechercher couleur / taille / SKU..." class="flex-1 bg-slate-900 border border-slate-700 focus:border-[#d4af37] rounded-xl px-3 py-1.5 text-[11px] text-white focus:outline-none">
+              <button type="button" id="btnAfficherToutesVariantes" onclick="window.basculerToutesVariantes()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[#d4af37] text-[10px] font-bold border border-slate-700 whitespace-nowrap">Voir tout</button>
+            </div>
+
             <div id="listeVariantes" class="dpe-carousel-scroll"></div>
+            <div id="paginationVariantes" class="hidden flex items-center justify-between gap-2 text-[10px] text-slate-400 pt-1">
+              <button type="button" onclick="window.changerPageVariantes(-1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-slate-700">← Précédent</button>
+              <span id="infoPageVariantes" class="font-bold text-[#d4af37]">Page 1 / 1</span>
+              <button type="button" onclick="window.changerPageVariantes(1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold border border-slate-700">Suivant →</button>
+            </div>
           </div>
 
           <div id="blocArticlesPanier" class="hidden p-3.5 bg-emerald-950/30 rounded-2xl border border-emerald-500/30 space-y-2.5">
@@ -408,9 +422,14 @@
     const auth = getAuth(app);
 
     const R2_BASE_URL = "https://pub-540cb77467cc4ec1b4a6326433f9bc00.r2.dev";
+    const R2_WORKER_BASE = "https://dakpro-upload-signer.dakproelite-f21.workers.dev";
     const R2_CATALOG_URL = `${R2_BASE_URL}/catalog/index.json`;
-    const R2_CATALOG_TTL_MS = 15 * 60 * 1000;
+    const R2_CATALOG_TTL_MS = 6 * 60 * 60 * 1000;
+    const R2_ITEM_TTL_MS = 24 * 60 * 60 * 1000;
+    const ANNOUNCEMENT_TTL_MS = 24 * 60 * 60 * 1000;
     const FALLBACK_LOGO = "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
+    const VARIANT_PAGE_SIZE = 40;
+    const SUPPORTED_LANG_CODES = ["fr", "en", "es", "zh", "bn", "yo", "fon"];
 
     function extractMediaString(source) {
       if (!source) return "";
@@ -427,6 +446,15 @@
       if (!raw) return "";
       if (raw.startsWith("data:") || raw.startsWith("blob:")) return raw;
       if (raw.startsWith(`${R2_BASE_URL}/`) || raw.includes("i.postimg.cc")) return raw;
+
+      if (raw.includes("key=")) {
+        try {
+          const parsedUrl = new URL(raw.startsWith("http") ? raw : `https://dummy.local/${raw}`);
+          const encodedKey = parsedUrl.searchParams.get("key");
+          if (encodedKey) return `${R2_BASE_URL}/${decodeURIComponent(encodedKey).replace(/^\/+/, "")}`;
+        } catch (_) {}
+      }
+
       if (raw.startsWith("http://") || raw.startsWith("https://")) {
         const idx = raw.indexOf("publications/");
         if (idx !== -1) return `${R2_BASE_URL}/${raw.slice(idx).replace(/^\/+/, "")}`;
@@ -485,8 +513,6 @@
       bulkDiscountPercent: 16,
       cjBulkDiscountPercent: 12
     };
-
-    const ANNOUNCEMENT_TTL_MS = 60 * 60 * 1000;
 
     const translations = {
       fr: {
@@ -561,11 +587,26 @@
       }
     };
 
-    let currentLang = "fr";
-    try {
-      currentLang = localStorage.getItem("dakpro_lang") || "fr";
-      if (!translations[currentLang]) currentLang = "fr";
-    } catch (e) { currentLang = "fr"; }
+    function detectInitialLang() {
+      const params = new URLSearchParams(window.location.search);
+      const urlLang = (params.get("lang") || params.get("hl") || "").toLowerCase().trim();
+      if (SUPPORTED_LANG_CODES.includes(urlLang)) {
+        try {
+          localStorage.setItem("dakpro_lang", urlLang);
+          sessionStorage.setItem("dakpro_lang", urlLang);
+        } catch (_) {}
+        return urlLang;
+      }
+      for (const store of [sessionStorage, localStorage]) {
+        try {
+          const val = (store.getItem("dakpro_lang") || store.getItem("lang") || "").toLowerCase().trim();
+          if (SUPPORTED_LANG_CODES.includes(val)) return val;
+        } catch (_) {}
+      }
+      return "fr";
+    }
+
+    let currentLang = detectInitialLang();
 
     function tr(key, params = {}) {
       const dict = translations[currentLang] || translations.fr;
@@ -576,6 +617,15 @@
 
     function getTranslatedField(obj, field) {
       if (!obj || typeof obj !== "object") return "";
+      const tMap = obj.translations && typeof obj.translations === "object" ? obj.translations : null;
+      if (tMap) {
+        const langEntry = tMap[currentLang] || tMap.fr || tMap.en;
+        if (langEntry && typeof langEntry === "object") {
+          const mapKey = field === "nom" ? "title" : field;
+          if (langEntry[mapKey] && String(langEntry[mapKey]).trim()) return String(langEntry[mapKey]).trim();
+          if (langEntry[field] && String(langEntry[field]).trim()) return String(langEntry[field]).trim();
+        }
+      }
       const localized = obj[`${field}_${currentLang}`];
       if (localized && String(localized).trim()) return String(localized).trim();
       if (field === "nom") return obj.nom || obj.title || obj.name || "";
@@ -614,6 +664,7 @@
 
     window.produitCourant = null;
     window.variantesCourantes = [];
+    window.variantesFiltrees = [];
     window.varianteSelectionnee = null;
     window.panierVariantes = [];
     window.quantitePanierCount = 1;
@@ -622,9 +673,14 @@
     window.estConnecte = false;
     window.parrainAffilie = "aucun";
     window.paiementDejaEffectue = false;
+    let variantPage = 1;
+    let showAllVariantsMode = false;
+    let variantFilterQuery = "";
     let paymentModalOpening = false;
     let lastLoadedMediaUrl = "";
     const memProductCache = new Map();
+    const r2JsonCache = new Map();
+    const inFlightR2Requests = new Map();
 
     function mettreAJourEtatConnexionUI(user) {
       const badge = document.getElementById('statutConnexionBadge');
@@ -691,15 +747,15 @@
 
     function extrairePaliersGros(p, prixBase) {
       if (!p || typeof p !== 'object') return [];
-      const rawList = p.paliers || p.tiers || p.priceTiers || p.bulkPrices || p.wholesalePrices || p.cjTiers || [];
+      const rawList = p.wholesaleTiers || p.paliers || p.tiers || p.priceTiers || p.bulkPrices || p.wholesalePrices || p.cjTiers || [];
       const entries = Array.isArray(rawList) ? rawList : (rawList && typeof rawList === 'object' ? Object.values(rawList) : []);
       const normalized = [];
 
       entries.forEach((t) => {
         if (!t || typeof t !== 'object') return;
-        const minQty = parseInt(t.min ?? t.minQty ?? t.qty ?? t.quantite ?? t.from ?? 1, 10);
-        const prixTier = Number(t.prix ?? t.price ?? t.unitPrice ?? t.amount ?? 0);
-        const remisePct = Number(t.discountPercent ?? t.remisePct ?? 0);
+        const minQty = parseInt(t.minQty ?? t.min ?? t.qty ?? t.quantite ?? t.from ?? 1, 10);
+        const prixTier = Number(t.unitPriceXOF ?? t.unitPrice ?? t.prix ?? t.price ?? t.amount ?? 0);
+        const remisePct = Number(t.discountPct ?? t.discountPercent ?? t.remisePct ?? 0);
         if (!isNaN(minQty) && minQty >= 1) {
           if (prixTier > 0) normalized.push({ min: minQty, prix: Math.round(prixTier) });
           else if (remisePct > 0 && prixBase > 0) normalized.push({ min: minQty, prix: Math.max(1, Math.round(prixBase * (1 - remisePct / 100))) });
@@ -849,9 +905,9 @@
     function collecterCandidatsImagesProduit(p) {
       if (!p || typeof p !== "object") return [];
       const rawCandidates = [
-        p.r2Key, p.image, p.imageUrl, p.bigImage, p.photo, p.img, p.thumbnail, p.cover,
-        ...(Array.isArray(p.images) ? p.images : []),
+        p.imageKey, p.r2Key, p.image, p.img, p.imageUrl, p.bigImage, p.photo, p.thumbnail, p.cover,
         ...(Array.isArray(p.gallery) ? p.gallery : []),
+        ...(Array.isArray(p.images) ? p.images : []),
         ...(Array.isArray(p.photos) ? p.photos : [])
       ];
       const resolved = [];
@@ -897,7 +953,7 @@
           const stockVar = v.stock ?? v.quantiteStock ?? v.inventory ?? v.qte ?? fallbackStock;
           const explicitColor = v.couleur || v.color || v.variantColor || '';
           const explicitSize = v.taille || v.size || v.variantSize || '';
-          const nomAffiche = getTranslatedField(v, 'nom') || v.variantNameEn || v.variantName || [explicitColor, explicitSize].filter(Boolean).join(' - ') || `Variante ${idx + 1}`;
+          const nomAffiche = getTranslatedField(v, 'nom') || v.variantNameEn || v.variantName || v.couleur || [explicitColor, explicitSize].filter(Boolean).join(' - ') || `Variante ${idx + 1}`;
           const colInfo = detecterCouleurExacte(`${nomAffiche} ${v.variantKey || ''}`, explicitColor);
           list.push({
             id: v.vid || v.id || `var_${idx}`, nom: nomAffiche,
@@ -909,6 +965,18 @@
           });
         }
       });
+
+      if (list.length === 0 && mainImages.length > 1) {
+        mainImages.forEach((imgUrl, idx) => {
+          const col = detecterCouleurExacte(p.nom || p.title || '', '');
+          list.push({
+            id: `gal_${idx}`, nom: `Modèle ${idx + 1}`, description: '',
+            couleurExacte: col.couleurExacte, couleurHex: col.couleurHex, taille: '',
+            sku: p.sku || '', image: imgUrl, fallbacks: mainImages.filter(u => u !== imgUrl),
+            prix: fallbackPrix, poidsGr: fallbackPoids, stock: fallbackStock
+          });
+        });
+      }
 
       if (list.length === 0 && mainImg) {
         const col = detecterCouleurExacte(p.nom || p.title || '', p.couleur || p.color || '');
@@ -1167,6 +1235,9 @@
       const bVars = Array.isArray(baseObj?.variantes) ? baseObj.variantes : (Array.isArray(baseObj?.variants) ? baseObj.variants : []);
       const eVars = Array.isArray(extraObj?.variantes) ? extraObj.variantes : (Array.isArray(extraObj?.variants) ? extraObj.variants : []);
       if (eVars.length === 0 && bVars.length > 0) merged.variantes = bVars;
+      if (extraObj?.translations && typeof extraObj.translations === "object") {
+        merged.translations = { ...(baseObj?.translations || {}), ...extraObj.translations };
+      }
       return merged;
     }
 
@@ -1175,7 +1246,9 @@
       const hasTitle = Boolean(getTranslatedField(p, 'nom'));
       const hasPrice = Number(p.prixPromo || p.prix || p.prixNormal || 0) > 0;
       const hasImg = collecterCandidatsImagesProduit(p).length > 0;
-      return hasTitle && hasPrice && hasImg;
+      const vars = p.variantes || p.variants || [];
+      const hasVars = Array.isArray(vars) && vars.length > 0;
+      return hasTitle && hasPrice && hasImg && hasVars;
     }
 
     function trouverProduitTransmisOuCache(produitId) {
@@ -1219,38 +1292,111 @@
       return found;
     }
 
+    function readPersistentCache(key, ttlMs) {
+      for (const store of [sessionStorage, localStorage]) {
+        try {
+          const raw = store.getItem(key);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.ts === "number" && (Date.now() - parsed.ts) < ttlMs) {
+            return parsed.data;
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    function writePersistentCache(key, data) {
+      const payload = JSON.stringify({ ts: Date.now(), data });
+      try { sessionStorage.setItem(key, payload); } catch (_) {}
+      try { localStorage.setItem(key, payload); } catch (_) {}
+    }
+
+    async function fetchJsonFromR2(urlOrKey, asText = false, ttlMs = R2_ITEM_TTL_MS) {
+      const raw = String(urlOrKey || "").trim();
+      if (!raw) return null;
+      let targetUrl = raw;
+      if (!raw.startsWith("http")) {
+        targetUrl = `${R2_BASE_URL}/${raw.replace(/^\/+/, "")}`;
+      } else if (raw.startsWith(R2_WORKER_BASE) && raw.includes("key=")) {
+        try {
+          const u = new URL(raw);
+          const k = u.searchParams.get("key");
+          if (k) targetUrl = `${R2_BASE_URL}/${decodeURIComponent(k).replace(/^\/+/, "")}`;
+        } catch (_) {}
+      }
+
+      const cacheKey = `dpe_r2_${asText ? "txt" : "json"}:${targetUrl}`;
+      if (r2JsonCache.has(cacheKey)) return r2JsonCache.get(cacheKey);
+
+      const diskHit = readPersistentCache(cacheKey, ttlMs);
+      if (diskHit !== null && diskHit !== undefined) {
+        r2JsonCache.set(cacheKey, diskHit);
+        return diskHit;
+      }
+
+      if (inFlightR2Requests.has(cacheKey)) {
+        return inFlightR2Requests.get(cacheKey);
+      }
+
+      const reqPromise = (async () => {
+        try {
+          const resp = await fetch(targetUrl, { cache: "force-cache" });
+          if (!resp.ok) return null;
+          const data = asText ? await resp.text() : await resp.json();
+          r2JsonCache.set(cacheKey, data);
+          writePersistentCache(cacheKey, data);
+          return data;
+        } catch (_) {
+          return null;
+        } finally {
+          inFlightR2Requests.delete(cacheKey);
+        }
+      })();
+
+      inFlightR2Requests.set(cacheKey, reqPromise);
+      return reqPromise;
+    }
+
+    async function enrichirProduitDepuisR2(produitId, baseData) {
+      const p = { ...(baseData || {}) };
+      const pubFolder = `publications/${produitId}`;
+
+      const metaSource = p.metaUrl || p.metaKey || `${pubFolder}/meta.json`;
+      const i18nSource = p.i18nUrl || p.i18nKey || `${pubFolder}/translations.json`;
+      const txtSource = p.txtUrl || p.txtKey || p.contenuUrl || `${pubFolder}/contenu.txt`;
+
+      const [metaJson, i18nJson, txtContent] = await Promise.all([
+        fetchJsonFromR2(metaSource, false, R2_ITEM_TTL_MS),
+        fetchJsonFromR2(i18nSource, false, R2_ITEM_TTL_MS),
+        p.description ? Promise.resolve(null) : fetchJsonFromR2(txtSource, true, R2_ITEM_TTL_MS)
+      ]);
+
+      let merged = p;
+      if (metaJson && typeof metaJson === "object") {
+        merged = fusionnerProduits(merged, metaJson);
+      }
+      if (i18nJson && typeof i18nJson === "object") {
+        merged.translations = { ...(merged.translations || {}), ...i18nJson };
+      }
+      if (typeof txtContent === "string" && txtContent.trim() && !merged.description) {
+        merged.description = txtContent.trim();
+      }
+      return merged;
+    }
+
     async function chargerDepuisR2Catalogue(produitId) {
       if (!produitId) return null;
-      const cacheKey = "dakpro_r2_catalog_cache_v1";
-      let items = null;
+      const items = await fetchJsonFromR2(R2_CATALOG_URL, false, R2_CATALOG_TTL_MS);
+      const list = items?.items || items?.publications || items;
+      if (!list) return null;
 
-      try {
-        const cached = JSON.parse(sessionStorage.getItem(cacheKey) || localStorage.getItem(cacheKey) || "null");
-        if (cached && cached.ts && (Date.now() - cached.ts) < R2_CATALOG_TTL_MS && cached.items) {
-          items = cached.items;
-        }
-      } catch (e) {}
-
-      if (!items) {
-        try {
-          const resp = await fetch(R2_CATALOG_URL, { cache: "default" });
-          if (!resp.ok) return null;
-          const json = await resp.json();
-          items = json?.items || json?.publications || json;
-          if (items) {
-            const payload = JSON.stringify({ ts: Date.now(), items });
-            try { sessionStorage.setItem(cacheKey, payload); } catch (e) {}
-            try { localStorage.setItem(cacheKey, payload); } catch (e) {}
-          }
-        } catch (e) { return null; }
+      if (Array.isArray(list)) {
+        return list.find(it => String(it?.id || it?.key || "") === String(produitId)) || null;
       }
-
-      if (Array.isArray(items)) {
-        return items.find(it => String(it?.id || it?.key || "") === String(produitId)) || null;
-      }
-      if (items && typeof items === "object") {
-        if (items[produitId]) return { ...items[produitId], id: produitId };
-        const entry = Object.entries(items).find(([k, v]) => k === produitId || String(v?.id || "") === String(produitId));
+      if (typeof list === "object") {
+        if (list[produitId]) return { ...list[produitId], id: produitId };
+        const entry = Object.entries(list).find(([k, v]) => k === produitId || String(v?.id || "") === String(produitId));
         if (entry) return { ...(entry[1] || {}), id: entry[1]?.id || entry[0] };
       }
       return null;
@@ -1295,8 +1441,9 @@
     }
 
     function rafraichirStyleCartesVariantes() {
-      document.querySelectorAll('.dpe-var-card').forEach((card, i) => {
-        const v = window.variantesCourantes[i];
+      document.querySelectorAll('.dpe-var-card').forEach((card) => {
+        const idx = Number(card.dataset.varIdx);
+        const v = window.variantesCourantes[idx];
         const dansPanier = v && window.panierVariantes.some(it => it.id === v.id && it.nom === v.nom);
         const estActive = v && window.varianteSelectionnee && window.varianteSelectionnee.id === v.id && window.varianteSelectionnee.nom === v.nom;
         const btnAdd = card.querySelector('.dpe-var-add-btn');
@@ -1317,6 +1464,116 @@
         }
       });
     }
+
+    function rendreListeVariantesPaginee() {
+      const varContainer = document.getElementById('listeVariantes');
+      const varSection = document.getElementById('sectionVariantes');
+      const barreFiltre = document.getElementById('barreFiltreVariantes');
+      const compteurEl = document.getElementById('compteurVariantesTotal');
+      const paginationEl = document.getElementById('paginationVariantes');
+      const infoPageEl = document.getElementById('infoPageVariantes');
+      const btnAllEl = document.getElementById('btnAfficherToutesVariantes');
+
+      const totalAll = window.variantesCourantes.length;
+      if (compteurEl) compteurEl.textContent = totalAll > 0 ? `(${totalAll})` : "";
+
+      if (totalAll === 0) {
+        varSection.classList.add('hidden');
+        mettreAJourDetailsVariante(null);
+        return;
+      }
+
+      varSection.classList.remove('hidden');
+      if (barreFiltre) barreFiltre.classList.toggle('hidden', totalAll <= 8);
+
+      const q = variantFilterQuery.trim().toLowerCase();
+      const filteredIndices = [];
+      for (let i = 0; i < totalAll; i++) {
+        const v = window.variantesCourantes[i];
+        if (!q) {
+          filteredIndices.push(i);
+        } else {
+          const hay = `${v.nom || ''} ${v.couleurExacte || ''} ${v.taille || ''} ${v.sku || ''}`.toLowerCase();
+          if (hay.includes(q)) filteredIndices.push(i);
+        }
+      }
+
+      const totalPages = Math.max(1, Math.ceil(filteredIndices.length / VARIANT_PAGE_SIZE));
+      if (variantPage > totalPages) variantPage = totalPages;
+      if (variantPage < 1) variantPage = 1;
+
+      const visibleIndices = showAllVariantsMode
+        ? filteredIndices
+        : filteredIndices.slice((variantPage - 1) * VARIANT_PAGE_SIZE, variantPage * VARIANT_PAGE_SIZE);
+
+      if (paginationEl && infoPageEl) {
+        const showPager = !showAllVariantsMode && totalPages > 1;
+        paginationEl.classList.toggle('hidden', !showPager);
+        infoPageEl.textContent = `Page ${variantPage} / ${totalPages} (${filteredIndices.length})`;
+      }
+      if (btnAllEl) {
+        btnAllEl.textContent = showAllVariantsMode ? "Pages" : `Tout (${totalAll})`;
+      }
+
+      const devise = window.produitCourant?.devise || "FCFA";
+      const mainImgs = collecterCandidatsImagesProduit(window.produitCourant || {});
+
+      varContainer.classList.toggle('grid', showAllVariantsMode);
+      varContainer.classList.toggle('grid-cols-2', showAllVariantsMode);
+      varContainer.classList.toggle('sm:grid-cols-3', showAllVariantsMode);
+      varContainer.classList.toggle('dpe-carousel-scroll', !showAllVariantsMode);
+
+      varContainer.innerHTML = visibleIndices.map((idx) => {
+        const v = window.variantesCourantes[idx];
+        const st = formaterStock(v.stock);
+        const prixTxt = Number(v.prix) > 0 ? `${Number(v.prix).toLocaleString('fr-FR')} ${devise}` : '';
+        const vImg = (!isLogoUrl(v.image) ? v.image : (mainImgs[idx % Math.max(1, mainImgs.length)] || mainImgs[0] || FALLBACK_LOGO));
+        const fbList = [...(v.fallbacks || []), ...mainImgs].filter((u, i, arr) => u && u !== vImg && !isLogoUrl(u) && arr.indexOf(u) === i);
+        const fbAttr = fbList.length ? ` data-fallbacks="${escapeAttr(fbList.join('||'))}"` : '';
+        const isActive = window.varianteSelectionnee && window.varianteSelectionnee.id === v.id && window.varianteSelectionnee.nom === v.nom;
+        return `
+          <div data-var-idx="${idx}" onclick="window.selectDpeVariant(${idx})" class="dpe-var-card ${showAllVariantsMode ? 'w-full' : 'flex-shrink-0 w-[192px]'} rounded-2xl bg-slate-950 border ${isActive ? 'border-[#d4af37] ring-2 ring-[#d4af37]/40' : 'border-slate-700'} p-3 flex flex-col justify-between gap-2.5 cursor-pointer transition-all">
+            <div class="space-y-1.5">
+              <div class="relative w-full h-32 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 flex items-center justify-center">
+                <img src="${escapeAttr(vImg)}"${fbAttr} alt="${escapeAttr(v.nom)}" class="w-full h-full object-contain p-1" loading="lazy" decoding="async" onerror="handleProductImgError(this)">
+                <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-slate-950/90 border border-white/10 text-[9px] font-bold text-white flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full inline-block" style="background:${escapeAttr(v.couleurHex)};"></span>
+                  ${escapeHtml(v.couleurExacte)}
+                </span>
+              </div>
+              <div class="text-xs font-extrabold text-white leading-snug line-clamp-2">${escapeHtml(v.nom)}</div>
+              ${v.description ? `<p class="text-[10px] text-slate-400 leading-snug line-clamp-2">${escapeHtml(v.description)}</p>` : ''}
+              <div class="flex items-center justify-between text-[10px] pt-0.5">
+                <span class="${st.estEpuise ? 'text-rose-400' : 'text-emerald-400'} font-semibold">${escapeHtml(st.texte)}</span>
+                <span class="text-slate-400 font-medium">${escapeHtml(v.poidsGr)}g</span>
+              </div>
+              ${prixTxt ? `<div class="text-xs font-black text-[#d4af37]">${escapeHtml(prixTxt)}</div>` : ''}
+            </div>
+            <button type="button" onclick="window.ajouterVarianteAuPanier(${idx}, event)" class="dpe-var-add-btn w-full py-2 rounded-lg dpe-gold-btn font-extrabold text-[10px] transition-all">
+              ${escapeHtml(tr('addToCart'))}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      rafraichirStyleCartesVariantes();
+    }
+
+    window.filtrerVariantes = function(val) {
+      variantFilterQuery = String(val || "");
+      variantPage = 1;
+      rendreListeVariantesPaginee();
+    };
+
+    window.changerPageVariantes = function(delta) {
+      variantPage = Math.max(1, variantPage + delta);
+      rendreListeVariantesPaginee();
+    };
+
+    window.basculerToutesVariantes = function() {
+      showAllVariantsMode = !showAllVariantsMode;
+      rendreListeVariantesPaginee();
+    };
 
     function selectionnerVariante(index, recalculer = true) {
       const v = window.variantesCourantes[index];
@@ -1350,7 +1607,7 @@
     function afficherDonneesProduit(p) {
       document.getElementById('produitNom').innerText = getTranslatedField(p, 'nom') || tr('defaultProductTitle');
       document.getElementById('produitDescription').innerText = getTranslatedField(p, 'description') || tr('defaultOfferDesc');
-      const cat = getTranslatedField(p, 'categorie') || p.category;
+      const cat = getTranslatedField(p, 'categorie') || p.category || p.cat;
       if (cat) document.getElementById('badgeCategorie').innerText = cat;
 
       const pPromo = Number(p.prixPromo) || Number(p.prix) || 0;
@@ -1366,47 +1623,9 @@
       const mainImgs = collecterCandidatsImagesProduit(p);
       window.variantesCourantes = extraireVariantes(p);
       window.varianteSelectionnee = window.variantesCourantes[0] || null;
-      const varContainer = document.getElementById('listeVariantes');
-      const varSection = document.getElementById('sectionVariantes');
 
-      if (window.variantesCourantes.length > 0) {
-        varSection.classList.remove('hidden');
-        varContainer.innerHTML = window.variantesCourantes.map((v, idx) => {
-          const st = formaterStock(v.stock);
-          const prixTxt = Number(v.prix) > 0 ? `${Number(v.prix).toLocaleString('fr-FR')} ${devise}` : '';
-          const vImg = (!isLogoUrl(v.image) ? v.image : (mainImgs[idx % Math.max(1, mainImgs.length)] || mainImgs[0] || FALLBACK_LOGO));
-          const fbList = [...(v.fallbacks || []), ...mainImgs].filter((u, i, arr) => u && u !== vImg && !isLogoUrl(u) && arr.indexOf(u) === i);
-          const fbAttr = fbList.length ? ` data-fallbacks="${escapeAttr(fbList.join('||'))}"` : '';
-          return `
-            <div onclick="window.selectDpeVariant(${idx})" class="dpe-var-card flex-shrink-0 w-[192px] rounded-2xl bg-slate-950 border ${idx === 0 ? 'border-[#d4af37] ring-2 ring-[#d4af37]/40' : 'border-slate-700'} p-3 flex flex-col justify-between gap-2.5 cursor-pointer transition-all">
-              <div class="space-y-1.5">
-                <div class="relative w-full h-32 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 flex items-center justify-center">
-                  <img src="${escapeAttr(vImg)}"${fbAttr} alt="${escapeAttr(v.nom)}" class="w-full h-full object-contain p-1" loading="${idx < 2 ? 'eager' : 'lazy'}" decoding="async" onerror="handleProductImgError(this)">
-                  <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-slate-950/90 border border-white/10 text-[9px] font-bold text-white flex items-center gap-1">
-                    <span class="w-2 h-2 rounded-full inline-block" style="background:${escapeAttr(v.couleurHex)};"></span>
-                    ${escapeHtml(v.couleurExacte)}
-                  </span>
-                </div>
-                <div class="text-xs font-extrabold text-white leading-snug line-clamp-2">${escapeHtml(v.nom)}</div>
-                ${v.description ? `<p class="text-[10px] text-slate-400 leading-snug line-clamp-2">${escapeHtml(v.description)}</p>` : ''}
-                <div class="flex items-center justify-between text-[10px] pt-0.5">
-                  <span class="${st.estEpuise ? 'text-rose-400' : 'text-emerald-400'} font-semibold">${escapeHtml(st.texte)}</span>
-                  <span class="text-slate-400 font-medium">${escapeHtml(v.poidsGr)}g</span>
-                </div>
-                ${prixTxt ? `<div class="text-xs font-black text-[#d4af37]">${escapeHtml(prixTxt)}</div>` : ''}
-              </div>
-              <button type="button" onclick="window.ajouterVarianteAuPanier(${idx}, event)" class="dpe-var-add-btn w-full py-2 rounded-lg dpe-gold-btn font-extrabold text-[10px] transition-all">
-                ${escapeHtml(tr('addToCart'))}
-              </button>
-            </div>
-          `;
-        }).join('');
-        mettreAJourDetailsVariante(window.varianteSelectionnee);
-      } else {
-        varSection.classList.add('hidden');
-        mettreAJourDetailsVariante(null);
-      }
-
+      rendreListeVariantesPaginee();
+      mettreAJourDetailsVariante(window.varianteSelectionnee);
       calculerTotal();
 
       const img = document.getElementById('produitImage');
@@ -1441,6 +1660,7 @@
       window.parrainAffilie = urlParams.get('ref') || urlParams.get('aff') || "aucun";
       window.produitIdCourant = produitId;
 
+      // 0. Données transmises depuis index.html (0 RTDB, 0 R2)
       const transmitted = trouverProduitTransmisOuCache(produitId);
       if (transmitted) {
         window.produitCourant = transmitted;
@@ -1450,31 +1670,22 @@
 
       if (!produitId) return;
 
-      // 1. Repli catalogue R2 (mis en cache localement pour économiser la bande passante)
+      // 1. Repli catalogue R2 en cache (0 RTDB)
       if (!estProduitComplet(window.produitCourant)) {
         const r2Item = await chargerDepuisR2Catalogue(produitId);
         if (r2Item) {
           window.produitCourant = fusionnerProduits(r2Item, window.produitCourant);
           memProductCache.set(String(produitId), window.produitCourant);
-          try { sessionStorage.setItem(`dakpro_product_${produitId}`, JSON.stringify(window.produitCourant)); } catch (e) {}
           afficherDonneesProduit(window.produitCourant);
         }
       }
 
-      // 2. Repli Firebase uniquement si l'article est toujours incomplet
-      if (!estProduitComplet(window.produitCourant)) {
-        try {
-          let snapshot = await get(ref(db, `publications/${produitId}`));
-          if (!snapshot.exists()) snapshot = await get(ref(db, `vendeur_publications/${produitId}`));
-          if (snapshot.exists()) {
-            const dbData = { ...(snapshot.val() || {}), id: produitId };
-            window.produitCourant = fusionnerProduits(dbData, window.produitCourant);
-            memProductCache.set(String(produitId), window.produitCourant);
-            try { sessionStorage.setItem(`dakpro_product_${produitId}`, JSON.stringify(window.produitCourant)); } catch (e) {}
-            afficherDonneesProduit(window.produitCourant);
-          }
-        } catch (e) { console.error("Erreur de chargement :", e); }
-      }
+      // 2. Enrichissement R2 avec cache 24h (meta.json + translations.json + contenu.txt)
+      const enriched = await enrichirProduitDepuisR2(produitId, window.produitCourant || {});
+      window.produitCourant = fusionnerProduits(window.produitCourant, enriched);
+      memProductCache.set(String(produitId), window.produitCourant);
+      try { sessionStorage.setItem(`dakpro_product_${produitId}`, JSON.stringify(window.produitCourant)); } catch (e) {}
+      afficherDonneesProduit(window.produitCourant);
     }
 
     function validerFormulaire() {
@@ -1549,20 +1760,25 @@
     };
 
     function appliquerTraductionPage(lang) {
-      if (!translations[lang]) return;
+      if (!SUPPORTED_LANG_CODES.includes(lang)) return;
       currentLang = lang;
-      try { localStorage.setItem("dakpro_lang", lang); } catch (e) {}
-      document.title = tr('pageTitle');
+      document.documentElement.lang = lang;
+      try {
+        localStorage.setItem("dakpro_lang", lang);
+        sessionStorage.setItem("dakpro_lang", lang);
+      } catch (e) {}
+
+      const dict = translations[lang] || translations.fr;
+      document.title = dict.pageTitle || translations.fr.pageTitle;
       const label = document.getElementById('currentLangLabel');
-      if (label) label.innerText = translations[lang].name;
+      if (label) label.innerText = dict.name || lang.toUpperCase();
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const key = el.getAttribute("data-i18n");
-        if (translations[lang]?.[key]) el.textContent = translations[lang][key];
+        if (dict[key]) el.textContent = dict[key];
       });
       mettreAJourEtatConnexionUI(auth.currentUser || (window.estConnecte ? { uid: window.currentUserUID } : null));
       if (window.produitCourant) {
-        document.getElementById('produitNom').innerText = getTranslatedField(window.produitCourant, 'nom') || tr('defaultProductTitle');
-        document.getElementById('produitDescription').innerText = getTranslatedField(window.produitCourant, 'description') || tr('defaultOfferDesc');
+        afficherDonneesProduit(window.produitCourant);
         rendrePanierVariantes();
         rafraichirStyleCartesVariantes();
         calculerTotal();
