@@ -496,6 +496,12 @@ border:1px solid rgba(22,163,74,.2);
 font-size:7.5px;padding:2px 4px;border-radius:3px;
 font-weight:600;
 }
+.tag-wholesale{
+background:rgba(212,175,55,.16);color:#78350f;
+border:1px solid rgba(212,175,55,.45);
+font-size:7.5px;padding:2px 4px;border-radius:3px;
+font-weight:700;
+}
 .price-container{
 display:flex;align-items:baseline;gap:6px;
 flex-wrap:wrap;margin:2px 0 4px;
@@ -504,6 +510,10 @@ flex-wrap:wrap;margin:2px 0 4px;
 .price-old{
 text-decoration:line-through;color:var(--blue);
 font-size:9.5px;font-weight:600;
+}
+.wholesale-hint{
+font-size:8.5px;color:#334155;font-weight:600;
+line-height:1.25;margin-bottom:2px;
 }
 
 .flash-variant-label{
@@ -849,7 +859,7 @@ Bienvenue sur DAKPROÉLITE !
 <script defer src="support-rapide.js"></script>
 
 <script>
-/* ARCHITECTURE CLOUDFLARE R2 (PRIORITÉ LECTURE CATALOGUE & MÉDIAS + REPLI SÛR) */
+/* ARCHITECTURE CLOUDFLARE R2 (PRIORITÉ LECTURE CATALOGUE & BANNIÈRES + REPLI SÛR) */
 const R2_BASE_URL = "https://pub-540cb77467cc4ec1b4a6326433f9bc00.r2.dev";
 const R2_CATALOG_URL = `${R2_BASE_URL}/catalog/index.json`;
 const R2_BANNERS_URL = `${R2_BASE_URL}/bannieres/index.json`;
@@ -893,7 +903,7 @@ imgEl.style.display = "none";
 }
 
 /* VERSION DE CACHE & NETTOYAGE DES ANCIENS CACHES / WORKER */
-const INDEX_CACHE_VERSION = "2026-12-03-r2-v11";
+const INDEX_CACHE_VERSION = "2026-12-03-r2-v12";
 
 function purgeLegacyCachesOnVersionChange(){
 try{
@@ -1082,6 +1092,7 @@ return fallback;
 }
 }
 
+/* VARIANTES AVEC MÉTADONNÉES (POUR INDEX + PRODUIT.HTML) */
 function getVariantEntries(product){
 const raw=product?.variantes;
 if(!raw)return [];
@@ -1093,7 +1104,8 @@ list=raw;
 list=Object.values(raw);
 }
 
-return list.map(item=>{
+return list.map((item,idx)=>{
+const isObj=item && typeof item==="object";
 const rawSrc=typeof item==="string"
 ?item
 :(item?.r2Key||item?.image||item?.imageUrl||item?.photo||item?.photoUrl||item?.img||item?.url||item?.src||"");
@@ -1101,13 +1113,65 @@ const cleanRaw=String(rawSrc||"").trim();
 if(!cleanRaw)return null;
 return {
 src:resolveR2Url(cleanRaw),
-fallback:cleanRaw
+fallback:cleanRaw,
+nom:isObj?(item.nom||item.name||item.label||item.couleur||item.color||`Variante ${idx+1}`):`Variante ${idx+1}`,
+prix:isObj?item.prix:undefined,
+prixPromo:isObj?item.prixPromo:undefined,
+stock:isObj?item.stock:undefined,
+sku:isObj?item.sku:undefined,
+poids:isObj?item.poids:undefined
 };
 }).filter(Boolean);
 }
 
 function getVariantList(product){
 return getVariantEntries(product).map(v=>v.src);
+}
+
+/* PRIX DÉTAIL / DEMI-GROS / GROS & MOQ */
+function getPricingSummary(product){
+const retail=parseFloat(product?.prix??product?.price??0)||0;
+const promo=parseFloat(product?.prixPromo??product?.promoPrice??0)||0;
+const hasPromo=promo>0&&retail>0&&promo<retail;
+const basePrice=hasPromo?promo:retail;
+
+const rawTiers=Array.isArray(product?.wholesaleTiers)?product.wholesaleTiers
+:(Array.isArray(product?.paliers)?product.paliers:[]);
+
+let wholesalePrice=parseFloat(product?.prixGros??product?.wholesalePrice??0)||0;
+let semiWholesalePrice=parseFloat(product?.prixDemiGros??product?.semiWholesalePrice??0)||0;
+let moq=parseInt(product?.moq??product?.minOrderQty??1,10)||1;
+
+if(rawTiers.length){
+const sorted=[...rawTiers]
+.map(t=>({
+minQty:parseInt(t?.minQty??t?.qty??t?.min??1,10)||1,
+price:parseFloat(t?.price??t?.prix??0)||0
+}))
+.filter(t=>t.price>0)
+.sort((a,b)=>a.minQty-b.minQty);
+
+if(sorted.length){
+moq=Math.max(moq,sorted[0].minQty);
+if(!wholesalePrice)wholesalePrice=sorted[sorted.length-1].price;
+if(!semiWholesalePrice && sorted.length>1)semiWholesalePrice=sorted[0].price;
+}
+}
+
+const isCJ=String(product?.source||"").toLowerCase().includes("cj")||Boolean(product?.cjPid);
+const hasWholesale=Boolean(wholesalePrice>0 || semiWholesalePrice>0 || rawTiers.length || moq>1 || isCJ);
+
+return {
+retail,
+promo,
+hasPromo,
+basePrice,
+wholesalePrice,
+semiWholesalePrice,
+moq,
+hasWholesale,
+isCJ
+};
 }
 
 function getProductImageMeta(product){
@@ -1146,26 +1210,43 @@ const candidate=item.videoR2Key||item.videoUrl||item.video||item.r2Key||item.ima
 return resolveR2Url(candidate);
 }
 
+/* CACHE COMPACT ENRICHI (PRIX GROS, VARIANTES, TRADUCTIONS, MÉTADONNÉES) */
 function compactProductForCache(product){
 if(!product||typeof product!=="object")return null;
-const variants=getVariantList(product).slice(0,2);
+const variants=getVariantEntries(product).slice(0,6);
 const img=getProductImage(product);
+const translationsObj={};
+Object.keys(product).forEach(k=>{
+if(k.startsWith("nom_")||k.startsWith("title_")||k.startsWith("description_")){
+translationsObj[k]=product[k];
+}
+});
 return {
 id:product.id,
 nom:product.nom,
 title:product.title,
 name:product.name,
-description:String(product.description||"").slice(0,100),
+description:String(product.description||"").slice(0,220),
 categorie:product.categorie,
 category:product.category,
 prix:product.prix,
 price:product.price,
 prixPromo:product.prixPromo,
 promoPrice:product.promoPrice,
+prixDemiGros:product.prixDemiGros,
+prixGros:product.prixGros,
+wholesaleTiers:product.wholesaleTiers,
+paliers:product.paliers,
+moq:product.moq,
+poids:product.poids,
+sku:product.sku,
+source:product.source,
+cjPid:product.cjPid,
 r2Key:product.r2Key||"",
 imageUrl:img,
 image:img,
 variantes:variants,
+...translationsObj,
 isFlash:Boolean(product.isFlash),
 isRecommande:Boolean(product.isRecommande),
 boost:Boolean(product.boost),
@@ -1189,6 +1270,34 @@ const compact=(Array.isArray(products)?products:[])
 .filter(Boolean);
 localStorage.setItem("dakpro_cached_products",JSON.stringify(compact));
 }catch(cacheError){}
+}
+
+/* HARMONISATION INDEX -> PRODUIT.HTML */
+function persistProductForDetailPage(product){
+if(!product||product.id===undefined)return;
+const payload={
+id:product.id,
+lang:currentLang,
+savedAt:Date.now(),
+product:compactProductForCache(product)||product
+};
+const serialized=JSON.stringify(payload);
+try{
+sessionStorage.setItem("dakpro_selected_product",serialized);
+sessionStorage.setItem(`dakpro_product_${product.id}`,serialized);
+}catch(e){}
+try{
+localStorage.setItem("dakpro_selected_product",serialized);
+localStorage.setItem("dakpro_lang",currentLang);
+}catch(e){}
+try{
+const prevWindowName=window.name && window.name.startsWith("{")?JSON.parse(window.name):{};
+window.name=JSON.stringify({
+...prevWindowName,
+dakproProductId:product.id,
+dakproLang:currentLang
+});
+}catch(e){}
 }
 
 window.allProductsData=safeLocalJSON("dakpro_cached_products",[]);
@@ -1277,7 +1386,10 @@ installAppBtn:"Installer",
 seeMore:"Voir plus (+14)",
 loadingMore:"Chargement...",
 pauseBtn:"⏸ Arrêter",
-playBtn:"▶ Défiler"
+playBtn:"▶ Défiler",
+retailTag:"Détail",
+wholesaleTag:"Gros",
+fromWholesale:"Gros dès"
 },
 en:{
 name:"English",currency:"USD",rate:1/600,
@@ -1305,7 +1417,10 @@ installAppBtn:"Install",
 seeMore:"See more (+14)",
 loadingMore:"Loading...",
 pauseBtn:"⏸ Stop",
-playBtn:"▶ Play"
+playBtn:"▶ Play",
+retailTag:"Retail",
+wholesaleTag:"Wholesale",
+fromWholesale:"Wholesale from"
 },
 es:{
 name:"Español",currency:"EUR",rate:1/655.957,
@@ -1332,7 +1447,10 @@ installAppBtn:"Instalar",
 seeMore:"Ver más (+14)",
 loadingMore:"Cargando...",
 pauseBtn:"⏸ Parar",
-playBtn:"▶ Seguir"
+playBtn:"▶ Seguir",
+retailTag:"Detalle",
+wholesaleTag:"Mayor",
+fromWholesale:"Mayor desde"
 },
 zh:{
 name:"中文",currency:"CNY",rate:1/85,
@@ -1355,7 +1473,10 @@ installAppBtn:"安装",
 seeMore:"查看更多 (+14)",
 loadingMore:"加载中...",
 pauseBtn:"⏸ 停止",
-playBtn:"▶ 播放"
+playBtn:"▶ 播放",
+retailTag:"零售",
+wholesaleTag:"批发",
+fromWholesale:"批发价起"
 },
 bn:{
 name:"বাংলা",currency:"BDT",rate:1/5,
@@ -1379,7 +1500,10 @@ installAppBtn:"ইনস্টল",
 seeMore:"আরও দেখুন (+14)",
 loadingMore:"লোড হচ্ছে...",
 pauseBtn:"⏸ থামুন",
-playBtn:"▶ চালু"
+playBtn:"▶ চালু",
+retailTag:"খুচরা",
+wholesaleTag:"পাইকারি",
+fromWholesale:"পাইকারি শুরু"
 },
 yo:{
 name:"Yorùbá",currency:"NGN",rate:1.2,
@@ -1404,7 +1528,10 @@ installAppBtn:"Fi sori ẹrọ",
 seeMore:"Wo diẹ sii (+14)",
 loadingMore:"N ṣe agbega...",
 pauseBtn:"⏸ Dúró",
-playBtn:"▶ Bẹ̀rẹ̀"
+playBtn:"▶ Bẹ̀rẹ̀",
+retailTag:"Soobu",
+wholesaleTag:"Osunwon",
+fromWholesale:"Osunwon lati"
 },
 fon:{
 name:"Fɔ̀ngbè",currency:"FCFA",rate:1,
@@ -1429,7 +1556,10 @@ installAppBtn:"Tɛ́n ɖó",
 seeMore:"Kpɔ́n hú mɔ̌ (+14)",
 loadingMore:"E ɖò nǔ lɛ ɖè wɛ...",
 pauseBtn:"⏸ Nɔte",
-playBtn:"▶ Yì"
+playBtn:"▶ Yì",
+retailTag:"Détail",
+wholesaleTag:"Gros",
+fromWholesale:"Gros sín"
 }
 };
 
@@ -1955,7 +2085,7 @@ return true;
 }
 
 function getProductLink(product){
-return "produit.html?id="+encodeURIComponent(product.id||"");
+return `produit.html?id=${encodeURIComponent(product.id||"")}&lang=${encodeURIComponent(currentLang)}`;
 }
 
 /* CONSTRUCTION DES CARTES */
@@ -1965,19 +2095,22 @@ const image=imageMeta.src;
 const flashSlides=options.flash?getFlashSlides(product):[];
 const isFewVariants=flashSlides.length>1&&flashSlides.length<=4;
 
-const productName=formatCleanText(product.nom||product.title||product.name||"Article");
+const t=translations[currentLang]||translations.fr;
+const productName=formatCleanText(getLocalizedText(product,"nom",currentLang)||product.nom||product.title||product.name||"Article");
 const explicitLocalizedDesc=currentLang!=="fr"&&product["description_"+currentLang]?String(product["description_"+currentLang]).trim():"";
 const rawDescription=explicitLocalizedDesc||(product.description||product.texte||product.text||"");
 const cleanDesc=formatCleanText(rawDescription);
 const shortDesc=cleanDesc.length>70?cleanDesc.substring(0,70)+"...":cleanDesc;
-const fallbackDesc=translations[currentLang]?.selectedArticle||"Article sélectionné sur DAKPROÉLITE.";
+const fallbackDesc=t.selectedArticle||"Article sélectionné sur DAKPROÉLITE.";
 const displayedDesc=shortDesc||fallbackDesc;
 
-const priceVal=parseFloat(product.prix??product.price??0);
-const promoVal=parseFloat(product.prixPromo??product.promoPrice??0);
-const hasPromo=promoVal>0&&priceVal>0&&promoVal<priceVal;
-const displayPrice=formatPrice(hasPromo?promoVal:priceVal);
-const oldPrice=hasPromo?`<span class="price-old">${formatPrice(priceVal)}</span>`:"";
+const pricing=getPricingSummary(product);
+const displayPrice=formatPrice(pricing.basePrice);
+const oldPrice=pricing.hasPromo?`<span class="price-old">${formatPrice(pricing.retail)}</span>`:"";
+
+const wholesaleHint=pricing.wholesalePrice>0
+?`<div class="wholesale-hint">${escapeHTML(t.fromWholesale)} ${formatPrice(pricing.wholesalePrice)}${pricing.moq>1?` (MOQ ${pricing.moq})`:""}</div>`
+:(pricing.moq>1?`<div class="wholesale-hint">MOQ ${pricing.moq}+</div>`:"");
 
 const id=escapeHTML(product.id||"");
 const link=getProductLink(product);
@@ -2019,7 +2152,7 @@ ${flashSlides.map((_,i)=>`<span class="flash-variant-dot ${i===0?"active":""}"><
 return `
 <article class="card ${flashClass}" data-product-id="${id}">
 ${badge}
-${hasPromo?`<span class="badge-discount">-${Math.round((priceVal-promoVal)/priceVal*100)}%</span>`:""}
+${pricing.hasPromo?`<span class="badge-discount">-${Math.round((pricing.retail-pricing.promo)/pricing.retail*100)}%</span>`:""}
 
 <div class="media-container">
 <a class="product-image-link" href="${link}" aria-label="Voir ${safeName}">
@@ -2032,6 +2165,7 @@ ${flashVariantsBlock}
 <div>
 <div class="market-tags">
 <span class="tag-express">DAKPROÉLITE</span>
+<span class="tag-wholesale">${escapeHTML(pricing.hasWholesale?`${t.retailTag} / ${t.wholesaleTag}`:t.retailTag)}</span>
 </div>
 <h3 ${needsDynamicTitleTranslate?`data-raw-title="${escapeHTML(productName)}"`:""}>${safeName}</h3>
 <div class="description-complete" ${needsDynamicDescTranslate?`data-raw-desc="${escapeHTML(displayedDesc)}"`:""}>
@@ -2044,10 +2178,24 @@ ${escapeHTML(displayedDesc)}
 <span class="price">${displayPrice}</span>
 ${oldPrice}
 </div>
+${wholesaleHint}
 </div>
 </article>
 `;
 }
+
+/* DÉLÉGATION CLIC PRODUIT -> HARMONISATION PRODUIT.HTML */
+document.addEventListener("click",e=>{
+const link=e.target.closest("a.product-image-link, a[href^='produit.html']");
+if(!link)return;
+const card=link.closest("[data-product-id]");
+const pid=card?.dataset?.productId||(new URL(link.href,window.location.origin).searchParams.get("id"));
+if(!pid)return;
+const product=window.allProductsData.find(p=>String(p.id)===String(pid));
+if(product){
+persistProductForDetailPage(product);
+}
+},{capture:true});
 
 function applyFlashVariantIndex(card,slides,index){
 if(!card||!Array.isArray(slides)||!slides.length)return;
@@ -2094,6 +2242,7 @@ applyFlashVariantIndex(card,slides,i);
 });
 
 flashTimer=setInterval(()=>{
+if(document.hidden)return;
 document.querySelectorAll("#carouselPromos .flash-product").forEach(card=>{
 const id=card.dataset.productId;
 const product=window.allProductsData.find(p=>String(p.id)===String(id));
@@ -2105,7 +2254,7 @@ if(slides.length<2)return;
 const nextIndex=((flashImageIndexes[id]||0)+1)%slides.length;
 applyFlashVariantIndex(card,slides,nextIndex);
 });
-},950);
+},1600);
 }
 
 /* DÉFILEMENT DU PANNEAU DÉROULANT IMAGES + POINTS INDICATEURS */
@@ -2368,7 +2517,7 @@ const linkUrl=vid.lien?escapeHTML(vid.lien):"";
 return `
 <div class="video-banner-slide">
 <div class="video-banner-frame" data-video-src="${videoUrl}" data-video-link="${linkUrl}">
-<video src="${videoUrl}" autoplay muted loop playsinline preload="auto"></video>
+<video src="${videoUrl}" autoplay muted loop playsinline preload="metadata"></video>
 </div>
 </div>`;
 }).join("");
@@ -2617,7 +2766,7 @@ return {...product,id:product.id||key};
 
 async function fetchCatalogFromR2(){
 try{
-const cacheBust=Math.floor(Date.now()/60000);
+const cacheBust=Math.floor(Date.now()/300000);
 const resp=await fetch(`${R2_CATALOG_URL}?t=${cacheBust}`,{cache:"no-store"});
 if(!resp.ok)return null;
 const json=await resp.json();
@@ -2709,7 +2858,7 @@ if(!product)return;
 const modalContainer=document.getElementById("productModalContainer");
 if(!modalContainer)return;
 
-const name=product.nom||product.title||"Article";
+const name=getLocalizedText(product,"nom",currentLang)||product.nom||product.title||"Article";
 const price=parseFloat(product.prix||product.price||0);
 const description=getLocalizedText(product,"description",currentLang);
 
@@ -2738,7 +2887,7 @@ modalContainer.innerHTML="";
 });
 }
 
-/* BANNIÈRES IMAGES & VIDÉOS HORIZONTALES (FIREBASE "bannieres" + REPLI R2) */
+/* BANNIÈRES IMAGES & VIDÉOS HORIZONTALES (PRIORITÉ R2 + REPLI FIREBASE 1 FOIS) */
 function applyBannersPayload(data){
 let activeItems=[];
 if(Array.isArray(data)){
@@ -2768,7 +2917,7 @@ renderVideoBanner(videoBanners);
 
 async function fetchBannersFromR2(){
 try{
-const cacheBust=Math.floor(Date.now()/60000);
+const cacheBust=Math.floor(Date.now()/300000);
 const resp=await fetch(`${R2_BANNERS_URL}?t=${cacheBust}`,{cache:"no-store"});
 if(!resp.ok)return null;
 const json=await resp.json();
@@ -2782,30 +2931,18 @@ function loadBanners(){
 renderBannerSlides(cachedImageBannersData);
 renderVideoBanner(cachedVideoBannersData);
 
-if(initFirebaseApp() && db){
-db.ref("bannieres").limitToLast(15).once("value").then(async snapshot=>{
-const val=snapshot.val();
-if(val && typeof val==="object"){
-applyBannersPayload(val);
-return;
-}
-const r2Banners=await fetchBannersFromR2();
-if(r2Banners)applyBannersPayload(r2Banners);
-}).catch(async err=>{
-console.warn("Lecture bannieres impossible :",err);
-const r2Banners=await fetchBannersFromR2();
+fetchBannersFromR2().then(r2Banners=>{
 if(r2Banners){
 applyBannersPayload(r2Banners);
 return;
 }
-renderBannerSlides(cachedImageBannersData);
-renderVideoBanner(cachedVideoBannersData);
-});
-}else{
-fetchBannersFromR2().then(r2Banners=>{
-if(r2Banners)applyBannersPayload(r2Banners);
-});
+if(initFirebaseApp() && db){
+db.ref("bannieres").limitToLast(10).once("value").then(snapshot=>{
+const val=snapshot.val();
+if(val && typeof val==="object")applyBannersPayload(val);
+}).catch(()=>{});
 }
+});
 }
 
 /* ANNONCE FOOTER PROFESSIONNELLE */
@@ -2876,8 +3013,8 @@ renderCarousels([]);
 
 function startLiveFirebaseSync(){
 loadProducts({limit:INITIAL_FETCH_LIMIT});
-if(initFirebaseApp()){
 loadBanners();
+if(initFirebaseApp()){
 loadAnnouncement();
 return;
 }
@@ -2886,7 +3023,6 @@ const waitSdk=setInterval(()=>{
 tries++;
 if(initFirebaseApp()||tries>=50){
 clearInterval(waitSdk);
-loadBanners();
 loadAnnouncement();
 }
 },10);

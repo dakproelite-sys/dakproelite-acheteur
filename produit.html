@@ -95,7 +95,7 @@
   <header class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 shadow-xl">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
       <div class="flex items-center space-x-3">
-        <a href="index.html" class="relative w-11 h-11 rounded-full border-2 border-[#d4af37] bg-slate-900 flex items-center justify-center overflow-hidden">
+        <a id="logoCatalogLink" href="index.html" class="relative w-11 h-11 rounded-full border-2 border-[#d4af37] bg-slate-900 flex items-center justify-center overflow-hidden">
           <img id="logoApp" src="https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png" alt="Logo DAKPROÉLITE" class="w-full h-full object-cover" onload="this.classList.remove('hidden'); const fb=document.getElementById('logoFallback'); if(fb) fb.classList.add('hidden');" onerror="const fb=document.getElementById('logoFallback'); if(fb) fb.classList.remove('hidden'); this.classList.add('hidden');">
           <div id="logoFallback" class="hidden font-black text-[#d4af37] text-lg">DE</div>
         </a>
@@ -109,7 +109,7 @@
         <span id="statutConnexionBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700">
           Invité
         </span>
-        <a href="index.html" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl transition-all flex items-center space-x-1 border border-slate-700">
+        <a id="headerCatalogBtn" href="index.html" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-xl transition-all flex items-center space-x-1 border border-slate-700">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
           <span data-i18n="catalogBtn">Catalogue</span>
         </a>
@@ -431,12 +431,82 @@
     const VARIANT_PAGE_SIZE = 40;
     const SUPPORTED_LANG_CODES = ["fr", "en", "es", "zh", "bn", "yo", "fon"];
 
+    const CURRENCY_CONFIG = {
+      fr: { code: "FCFA", rate: 1, decimals: false },
+      en: { code: "USD", rate: 1 / 600, decimals: true },
+      es: { code: "EUR", rate: 1 / 655.957, decimals: true },
+      zh: { code: "CNY", rate: 1 / 85, decimals: true },
+      bn: { code: "BDT", rate: 1 / 5, decimals: true },
+      yo: { code: "NGN", rate: 1.2, decimals: true },
+      fon: { code: "FCFA", rate: 1, decimals: false }
+    };
+
     function normalizeLangCode(raw) {
       const code = String(raw || "").toLowerCase().trim().split(/[-_]/)[0];
       if (code === "cn") return "zh";
       if (code === "ff" || code === "fongbe") return "fon";
       if (code === "yoruba") return "yo";
       return SUPPORTED_LANG_CODES.includes(code) ? code : "";
+    }
+
+    function formatConvertedAmount(amountFcfa, lang = currentLang) {
+      const cfg = CURRENCY_CONFIG[lang] || CURRENCY_CONFIG.fr;
+      const num = Number(amountFcfa) || 0;
+      const converted = num * cfg.rate;
+      const formatted = cfg.decimals
+        ? converted.toFixed(2)
+        : Math.round(converted).toLocaleString("fr-FR");
+      return `${formatted} ${cfg.code}`;
+    }
+
+    function hashTextKey(str) {
+      let h = 0;
+      const s = String(str || "");
+      for (let i = 0; i < s.length; i++) {
+        h = ((h << 5) - h) + s.charCodeAt(i);
+        h |= 0;
+      }
+      return String(h);
+    }
+
+    const dynamicTranslationMemory = new Map();
+
+    async function translateDynamicText(text, targetLang) {
+      const clean = String(text || "").replace(/\s+/g, " ").trim();
+      const normLang = normalizeLangCode(targetLang);
+      if (!clean || !normLang || normLang === "fr") return clean;
+
+      const memKey = `${normLang}::${clean}`;
+      if (dynamicTranslationMemory.has(memKey)) return dynamicTranslationMemory.get(memKey);
+
+      const storageKey = `dakpro_tr_${normLang}_${hashTextKey(clean)}`;
+      for (const store of [sessionStorage, localStorage]) {
+        try {
+          const hit = store.getItem(storageKey);
+          if (hit) {
+            dynamicTranslationMemory.set(memKey, hit);
+            return hit;
+          }
+        } catch (_) {}
+      }
+
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(normLang)}&dt=t&q=${encodeURIComponent(clean)}`;
+        const res = await fetch(url);
+        if (!res.ok) return clean;
+        const data = await res.json();
+        const translated = Array.isArray(data?.[0])
+          ? data[0].map(part => part?.[0] || "").join("").trim()
+          : clean;
+        const finalText = translated || clean;
+        dynamicTranslationMemory.set(memKey, finalText);
+        for (const store of [sessionStorage, localStorage]) {
+          try { store.setItem(storageKey, finalText); } catch (_) {}
+        }
+        return finalText;
+      } catch (_) {
+        return clean;
+      }
     }
 
     function extractMediaString(source) {
@@ -588,10 +658,180 @@
         welcomeText: "Welcome to DAKPROÉLITE, your international reference marketplace!",
         navAndHelp: "Help", quickSupport: "Support", helpCenter: "Help Center", myAccount: "My Account",
         rulesAndLegal: "Legal", internalRules: "Rules", privacyPolicy: "Privacy Policy",
-        earnMoney: "Earn", ambassadorProgram: "Ambassador", becomeSeller: "🛍️ Seller",
+        earnMoney: "Earn", ambassadorProgram: "Ambassador Program", becomeSeller: "🛍️ Seller",
         loginRequiredRedirect: "Please sign in or register as a buyer to complete payment.",
         modeDetail: "Retail", modeDemiGros: "Semi-bulk", modeGros: "Wholesale",
         moqLabel: "Min MOQ: {n} units"
+      },
+      es: {
+        name: "Español", pageTitle: "DAKPROÉLITE - Detalles del Producto", officialShop: "Tienda Oficial",
+        catalogBtn: "Catálogo", guestBadge: "Invitado", connectedBadge: "Conectado",
+        paymentConfirmedTitle: "¡Pago Confirmado!",
+        paymentConfirmedDesc: "Gracias por su compra. Su pedido y colores elegidos se registraron correctamente.",
+        variantLabel: "Variante / Color:", stockLabel: "Stock:", unitWeightLabel: "Peso unitario:",
+        availableStock: "Disponible", outOfStock: "Agotado", inStockCount: "{n} en stock",
+        orderConditions: "Condiciones de pedido", resourcesTitle: "Recursos y Documentos",
+        resourcesNotice: "Incluye acceso a PDF / cursos exclusivos tras la validación.",
+        previewResource: "Ver vista previa", downloadResource: "Acceder a los recursos",
+        officialOffer: "Oferta Oficial", inStockBadge: "En stock", defaultProductTitle: "Artículo DAKPROÉLITE",
+        offerDescriptionTitle: "Descripción de la oferta",
+        defaultOfferDesc: "Artículo importado de alta calidad, disponible en varios colores y tallas.",
+        variantsTitle: "Variantes y Colores",
+        variantsHint: "Haz clic en una variante para verla o añadirla al carrito",
+        addToCart: "+ Añadir al carrito", addedToCart: "✓ Añadido", paidValidated: "✓ Pagado",
+        selectedCartTitle: "Carrito seleccionado", itemSingular: "artículo", itemPlural: "artículos",
+        qtyActiveVariant: "Cantidad (variante activa):", totalExactWeight: "Peso total exacto:",
+        itemsSubtotal: "Subtotal artículos", bulkSavingsLabel: "Ahorro por volumen:",
+        shippingFeeLabel: "Envío", byWeight: "según peso",
+        customsFeeLabel: "Aduana:", completeTotalLabel: "Total Completo:",
+        deliveryInfoTitle: "Información de entrega", fullNameLabel: "Nombre y Apellido *",
+        phoneLabel: "Teléfono (MoMo / WhatsApp) *", countryLabel: "País *", cityLabel: "Ciudad *",
+        addressLabel: "Dirección completa *",
+        paymentMethodsText: "Métodos aceptados vía FedaPay (Mobile Money y Tarjetas)",
+        payOnlineBtn: "Pagar en línea (MoMo / Tarjeta - FedaPay)",
+        officialAnnouncement: "⚡ Anuncio Oficial", welcomeText: "¡Bienvenido a DAKPROÉLITE!",
+        navAndHelp: "Ayuda", quickSupport: "Soporte", helpCenter: "Centro de Ayuda", myAccount: "Mi Cuenta",
+        rulesAndLegal: "Legal", internalRules: "Reglamento", privacyPolicy: "Privacidad",
+        earnMoney: "Ganar", ambassadorProgram: "Embajador", becomeSeller: "🛍️ Vendedor",
+        loginRequiredRedirect: "Inicia sesión como comprador para completar el pago.",
+        modeDetail: "Detalle", modeDemiGros: "Medio mayoreo", modeGros: "Mayoreo",
+        moqLabel: "MOQ mín.: {n} uds."
+      },
+      zh: {
+        name: "中文", pageTitle: "DAKPROÉLITE - 商品详情", officialShop: "官方商店",
+        catalogBtn: "目录", guestBadge: "访客", connectedBadge: "已登录",
+        paymentConfirmedTitle: "支付已确认！",
+        paymentConfirmedDesc: "感谢您的购买，订单和所选颜色已成功记录。",
+        variantLabel: "款式 / 颜色：", stockLabel: "库存：", unitWeightLabel: "单件重量：",
+        availableStock: "有货", outOfStock: "缺货", inStockCount: "库存 {n}",
+        orderConditions: "订购条件", resourcesTitle: "相关资源与文档",
+        resourcesNotice: "确认后可访问专属 PDF / 课程资料。",
+        previewResource: "预览文档/课程", downloadResource: "获取完整资源",
+        officialOffer: "官方优惠", inStockBadge: "现货", defaultProductTitle: "DAKPROÉLITE 商品",
+        offerDescriptionTitle: "商品描述",
+        defaultOfferDesc: "高品质进口商品，多种颜色与尺码可选。",
+        variantsTitle: "款式与颜色",
+        variantsHint: "点击款式查看清晰预览或加入购物车",
+        addToCart: "+ 加入购物车", addedToCart: "✓ 已加入", paidValidated: "✓ 已支付",
+        selectedCartTitle: "已选购物车", itemSingular: "件", itemPlural: "件",
+        qtyActiveVariant: "数量（当前款式）：", totalExactWeight: "精确总重：",
+        itemsSubtotal: "商品小计", bulkSavingsLabel: "批发优惠：",
+        shippingFeeLabel: "运费", byWeight: "按重量",
+        customsFeeLabel: "清关费：", completeTotalLabel: "合计总额：",
+        deliveryInfoTitle: "配送信息", fullNameLabel: "姓名 *",
+        phoneLabel: "电话（MoMo / WhatsApp）*", countryLabel: "国家 *", cityLabel: "城市 *",
+        addressLabel: "详细地址 *",
+        paymentMethodsText: "支持 FedaPay 移动支付与银行卡",
+        payOnlineBtn: "在线支付（MoMo / 银行卡 - FedaPay）",
+        officialAnnouncement: "⚡ 官方公告", welcomeText: "欢迎来到 DAKPROÉLITE！",
+        navAndHelp: "帮助", quickSupport: "客服", helpCenter: "帮助中心", myAccount: "我的账户",
+        rulesAndLegal: "法律", internalRules: "规则", privacyPolicy: "隐私政策",
+        earnMoney: "赚取", ambassadorProgram: "大使计划", becomeSeller: "🛍️ 成为卖家",
+        loginRequiredRedirect: "请先登录买家账户以完成支付。",
+        modeDetail: "零售", modeDemiGros: "半批发", modeGros: "批发",
+        moqLabel: "起订量：{n} 件"
+      },
+      bn: {
+        name: "বাংলা", pageTitle: "DAKPROÉLITE - পণ্যের বিবরণ", officialShop: "অফিসিয়াল শপ",
+        catalogBtn: "ক্যাটালগ", guestBadge: "অতিথি", connectedBadge: "সংযুক্ত",
+        paymentConfirmedTitle: "পেমেন্ট নিশ্চিত!",
+        paymentConfirmedDesc: "আপনার অর্ডার ও পছন্দের রঙ সফলভাবে সংরক্ষিত হয়েছে।",
+        variantLabel: "ভ্যারিয়েন্ট / রঙ:", stockLabel: "স্টক:", unitWeightLabel: "একক ওজন:",
+        availableStock: "উপলব্ধ", outOfStock: "স্টক নেই", inStockCount: "{n}টি স্টকে",
+        orderConditions: "অর্ডারের শর্ত", resourcesTitle: "সংযুক্ত নথি",
+        resourcesNotice: "নিশ্চিতকরণের পর PDF / কোর্স পাওয়া যাবে।",
+        previewResource: "প্রিভিউ দেখুন", downloadResource: "সম্পূর্ণ রিসোর্স",
+        officialOffer: "অফিসিয়াল অফার", inStockBadge: "স্টকে আছে", defaultProductTitle: "DAKPROÉLITE পণ্য",
+        offerDescriptionTitle: "বিবরণ",
+        defaultOfferDesc: "উচ্চমানের আমদানিকৃত পণ্য।",
+        variantsTitle: "ভ্যারিয়েন্ট ও রঙ",
+        variantsHint: "ভ্যারিয়েন্টে ক্লিক করুন বা কার্টে যোগ করুন",
+        addToCart: "+ কার্টে যোগ করুন", addedToCart: "✓ যোগ হয়েছে", paidValidated: "✓ পরিশোধিত",
+        selectedCartTitle: "নির্বাচিত কার্ট", itemSingular: "টি", itemPlural: "টি",
+        qtyActiveVariant: "পরিমাণ:", totalExactWeight: "মোট ওজন:",
+        itemsSubtotal: "সাব-টোটাল", bulkSavingsLabel: "পাইকারি সাশ্রয়:",
+        shippingFeeLabel: "শিপিং ফি", byWeight: "ওজন অনুযায়ী",
+        customsFeeLabel: "কাস্টমস:", completeTotalLabel: "সর্বমোট:",
+        deliveryInfoTitle: "ডেলিভারি তথ্য", fullNameLabel: "পূর্ণ নাম *",
+        phoneLabel: "ফোন নম্বর *", countryLabel: "দেশ *", cityLabel: "শহর *",
+        addressLabel: "সম্পূর্ণ ঠিকানা *",
+        paymentMethodsText: "FedaPay মোবাইল মানি ও কার্ড গ্রহণযোগ্য",
+        payOnlineBtn: "অনলাইনে পেমেন্ট করুন (FedaPay)",
+        officialAnnouncement: "⚡ অফিসিয়াল ঘোষণা", welcomeText: "DAKPROÉLITE-এ স্বাগতম!",
+        navAndHelp: "সহায়তা", quickSupport: "সাপোর্ট", helpCenter: "হেল্প সেন্টার", myAccount: "অ্যাকাউন্ট",
+        rulesAndLegal: "আইনগত", internalRules: "নিয়মাবলী", privacyPolicy: "গোপনীয়তা",
+        earnMoney: "আয়", ambassadorProgram: "অ্যাম্বাসেডর", becomeSeller: "🛍️ বিক্রেতা",
+        loginRequiredRedirect: "পেমেন্টের জন্য ক্রেতা হিসেবে লগইন করুন।",
+        modeDetail: "খুচরা", modeDemiGros: "আধা-পাইকারি", modeGros: "পাইকারি",
+        moqLabel: "সর্বনিম্ন {n}টি"
+      },
+      yo: {
+        name: "Yorùbá", pageTitle: "DAKPROÉLITE - Àlàyé Ọjà", officialShop: "Ilé-ìtajà",
+        catalogBtn: "Àtòjọ", guestBadge: "Àlejò", connectedBadge: "Ti wọlé",
+        paymentConfirmedTitle: "Ìsanwó Ti Dájú!",
+        paymentConfirmedDesc: "A dúpẹ́ fún rírà rẹ.",
+        variantLabel: "Àwọ̀ / Ẹ̀yà:", stockLabel: "Ìṣúra:", unitWeightLabel: "Ìwọ̀n:",
+        availableStock: "Wà", outOfStock: "Kò sí", inStockCount: "{n} wà",
+        orderConditions: "Àwọn àdéhùn àṣẹ", resourcesTitle: "Àwọn Ìwé",
+        resourcesNotice: "Ìwé PDF / ẹ̀kọ́ wà lẹ́yìn ìjẹ́rìí.",
+        previewResource: "Wo àyẹ̀wò", downloadResource: "Gba gbogbo rẹ̀",
+        officialOffer: "Ìfilọ̀", inStockBadge: "Wà ní ìṣúra", defaultProductTitle: "Ọjà DAKPROÉLITE",
+        offerDescriptionTitle: "Àpèjúwe",
+        defaultOfferDesc: "Ọjà tó dára gan-an.",
+        variantsTitle: "Àwọn Ẹ̀yà & Àwọ̀",
+        variantsHint: "Tẹ̀ ẹ́ láti wò tàbí fi sínú àpò",
+        addToCart: "+ Fi sínú àpò", addedToCart: "✓ Ti wà nínú àpò", paidValidated: "✓ Ti sanwó",
+        selectedCartTitle: "Àpò tí a yàn", itemSingular: "ohun", itemPlural: "àwọn ohun",
+        qtyActiveVariant: "Iye:", totalExactWeight: "Àpapọ̀ ìwọ̀n:",
+        itemsSubtotal: "Àpapọ̀ ọjà", bulkSavingsLabel: "Ìfowópamọ́:",
+        shippingFeeLabel: "Owó ìrìnnà", byWeight: "ní ìbámu pẹ̀lú ìwọ̀n",
+        customsFeeLabel: "Àṣà:", completeTotalLabel: "Àpapọ̀ Gbogbo:",
+        deliveryInfoTitle: "Ìfitónilétí ìfijiṣẹ́", fullNameLabel: "Orúkọ *",
+        phoneLabel: "Nọ́mbà fóònù *", countryLabel: "Orílẹ̀-èdè *", cityLabel: "Ìlú *",
+        addressLabel: "Àdírẹ́sì *",
+        paymentMethodsText: "FedaPay (MoMo & Káàdì)",
+        payOnlineBtn: "Sanwó lórí ayélujára (FedaPay)",
+        officialAnnouncement: "⚡ Ìkéde", welcomeText: "Káàbọ̀ sí DAKPROÉLITE!",
+        navAndHelp: "Ìrànlọ́wọ́", quickSupport: "Àtìlẹ́yìn", helpCenter: "Ilé-ìrànlọ́wọ́", myAccount: "Àkántì mi",
+        rulesAndLegal: "Òfin", internalRules: "Ìlànà", privacyPolicy: "Àṣírí",
+        earnMoney: "Gbé owó", ambassadorProgram: "Aṣojú", becomeSeller: "🛍️ Olùtajà",
+        loginRequiredRedirect: "Jọ̀wọ́ wọlé láti parí ìsanwó.",
+        modeDetail: "Kékeré", modeDemiGros: "Ààrin", modeGros: "Púpọ̀",
+        moqLabel: "Kéré jù: {n}"
+      },
+      fon: {
+        name: "Fɔ̀ngbè", pageTitle: "DAKPROÉLITE - Nǔ ɖòkpóɖkpó", officialShop: "Axɔ́sú",
+        catalogBtn: "Nǔ lɛ", guestBadge: "Jonɔ", connectedBadge: "Bíɔ́",
+        paymentConfirmedTitle: "Akuɛ Sɔ́ Ganjí!",
+        paymentConfirmedDesc: "Akpé ɖò xɔxɔ towe wú.",
+        variantLabel: "Wɔ̌ / Ðòkpó:", stockLabel: "Nǔ ɖò fí:", unitWeightLabel: "Kpɛ́n:",
+        availableStock: "Ðò fí", outOfStock: "Vɔ́", inStockCount: "{n} ɖò fí",
+        orderConditions: "Sɛ́n xɔxɔ tɔn", resourcesTitle: "Wema lɛ",
+        resourcesNotice: "Wema PDF ɖò kpɔ́.",
+        previewResource: "Kpɔ́n wema", downloadResource: "Yí wema bǐ",
+        officialOffer: "Nǔ ɖagbe", inStockBadge: "Ðò fí", defaultProductTitle: "Nǔ DAKPROÉLITE",
+        offerDescriptionTitle: "Tinmɛ",
+        defaultOfferDesc: "Nǔ ɖagbe sín tò ɖevo mɛ.",
+        variantsTitle: "Wɔ̌ lɛ",
+        variantsHint: "Zɛ̀ ɖòkpó jí bo kpɔ́n",
+        addToCart: "+ Bɛ́ dó sánkɛ́n mɛ", addedToCart: "✓ Bɛ́ dó", paidValidated: "✓ Sú",
+        selectedCartTitle: "Sánkɛ́n", itemSingular: "nǔ", itemPlural: "nǔ lɛ",
+        qtyActiveVariant: "Nǔbìbí:", totalExactWeight: "Kpɛ́n bǐ:",
+        itemsSubtotal: "Xɔ nǔ lɛ tɔn", bulkSavingsLabel: "Ðɛ̌kpɛ́n:",
+        shippingFeeLabel: "Xɔ zɔnlin tɔn", byWeight: "sɔgbe kpɛ́n",
+        customsFeeLabel: "Douane:", completeTotalLabel: "Bǐ mlɛ́mlɛ́:",
+        deliveryInfoTitle: "Fí e nɔ sɛ́ nǔ yì é", fullNameLabel: "Nyǐkɔ *",
+        phoneLabel: "Alokan *", countryLabel: "Tò *", cityLabel: "Toxɔ *",
+        addressLabel: "Fí nɔ nɔ *",
+        paymentMethodsText: "FedaPay (MoMo kpó Katí kpó)",
+        payOnlineBtn: "Sú akuɛ (FedaPay)",
+        officialAnnouncement: "⚡ Gbeɖéɖé", welcomeText: "Wɛkɛ ɖò DAKPROÉLITE!",
+        navAndHelp: "Alɔgɔ", quickSupport: "Alɔgɔ", helpCenter: "Fí alɔgɔ", myAccount: "Akɔntá",
+        rulesAndLegal: "Sɛ́n", internalRules: "Sɛ́n Xó", privacyPolicy: "Nǔ Gudo",
+        earnMoney: "Ba Akuɛ", ambassadorProgram: "Ambassadeur", becomeSeller: "🛍️ Zɔ̌watɔ́",
+        loginRequiredRedirect: "Byɔ́ mɛ bo sú akuɛ.",
+        modeDetail: "Kpɛví", modeDemiGros: "Tɛ́ntin", modeGros: "Ðaxó",
+        moqLabel: "Kpɛví hú: {n}"
       }
     };
 
@@ -612,7 +852,7 @@
       for (const store of [sessionStorage, localStorage]) {
         try {
           const val = normalizeLangCode(
-            store.getItem("dakpro_lang") || store.getItem("selectedLang") || store.getItem("lang") || store.getItem("i18nextLng") || ""
+            store.getItem("dakpro_lang") || store.getItem("selectedLang") || store.getItem("lang") || ""
           );
           if (val) return val;
         } catch (_) {}
@@ -629,9 +869,12 @@
           store.setItem("lang", norm);
         } catch (_) {}
       }
-      try {
-        window.name = `dakpro_lang=${norm}`;
-      } catch (_) {}
+      try { window.name = `dakpro_lang=${norm}`; } catch (_) {}
+      const catalogHref = `index.html?lang=${encodeURIComponent(norm)}`;
+      const l1 = document.getElementById("logoCatalogLink");
+      const l2 = document.getElementById("headerCatalogBtn");
+      if (l1) l1.href = catalogHref;
+      if (l2) l2.href = catalogHref;
     }
 
     let currentLang = detectInitialLang();
@@ -839,7 +1082,7 @@
       return { prixUnitaire: actif.prix, regime, palierActif: actif };
     }
 
-    function mettreAJourAffichageGrossiste(p, paliers, moq, regime, palierActif, devise) {
+    function mettreAJourAffichageGrossiste(p, paliers, moq, regime, palierActif) {
       const bloc = document.getElementById('blocInfosGrossiste');
       const badgeMoq = document.getElementById('infoMoqBadge');
       const badgeCj = document.getElementById('badgeSourceCj');
@@ -887,7 +1130,7 @@
         const isCurrent = palierActif && t.min === palierActif.min && t.prix === palierActif.prix;
         return `
           <span class="px-2.5 py-1 rounded-lg border text-[10px] font-bold ${isCurrent ? 'bg-[#d4af37]/20 border-[#d4af37] text-[#f3e5ab]' : 'bg-slate-950/90 border-slate-700 text-slate-300'}">
-            ${escapeHtml(t.min)}+ : ${escapeHtml(Number(t.prix).toLocaleString('fr-FR'))} ${escapeHtml(devise)}
+            ${escapeHtml(t.min)}+ : ${escapeHtml(formatConvertedAmount(t.prix))}
           </span>
         `;
       }).join('');
@@ -1047,7 +1290,6 @@
       bloc.classList.remove('hidden');
       const totalQte = window.panierVariantes.reduce((acc, item) => acc + item.quantite, 0);
       compteur.innerText = `${totalQte} ${totalQte > 1 ? tr('itemPlural') : tr('itemSingular')}`;
-      const devise = window.produitCourant?.devise || 'FCFA';
       const paliers = extrairePaliersGros(window.produitCourant || {}, Number(window.produitCourant?.prixPromo || window.produitCourant?.prix || 0));
       const { prixUnitaire } = resoudrePrixUnitairePalier(paliers, Number(window.varianteSelectionnee?.prix || window.produitCourant?.prixPromo || window.produitCourant?.prix || 0), totalQte);
 
@@ -1064,7 +1306,7 @@
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
               <span class="font-bold text-white">x${escapeHtml(item.quantite)}</span>
-              <span class="font-extrabold text-[#d4af37]">${escapeHtml((unit * item.quantite).toLocaleString('fr-FR'))} ${escapeHtml(devise)}</span>
+              <span class="font-extrabold text-[#d4af37]">${escapeHtml(formatConvertedAmount(unit * item.quantite))}</span>
               <button type="button" onclick="window.retirerDuPanier(${idx})" class="text-rose-400 hover:text-rose-300 font-black px-1.5">✕</button>
             </div>
           </div>
@@ -1121,7 +1363,6 @@
     window.calculerTotal = function() {
       if (!window.produitCourant) return { unitaire: 0, sousTotal: 0, transport: 0, douane: 0, total: 0, poidsKg: 0, poidsGr: 0, articles: [], regime: 'detail', economies: 0, isCj: false, moq: 1 };
       const p = window.produitCourant;
-      const devise = p.devise || "FCFA";
       const moq = extraireMoq(p);
       const isCj = detecterSourceCj(p);
 
@@ -1164,26 +1405,26 @@
       const total = sousTotal + transport + douane;
       const prixAffiche = paliers.length > 0 ? prixUnitaire : (window.varianteSelectionnee?.prix || lignes[0]?.prix || 0);
 
-      mettreAJourAffichageGrossiste(p, paliers, moq, regime, palierActif, devise);
+      mettreAJourAffichageGrossiste(p, paliers, moq, regime, palierActif);
 
       const ligneEco = document.getElementById('ligneEconomieGros');
       const montantEco = document.getElementById('economieGrosMontant');
       if (ligneEco && montantEco) {
         if (economies > 0) {
-          montantEco.innerText = `-${economies.toLocaleString('fr-FR')} ${devise}`;
+          montantEco.innerText = `-${formatConvertedAmount(economies)}`;
           ligneEco.classList.remove('hidden');
         } else {
           ligneEco.classList.add('hidden');
         }
       }
 
-      document.getElementById('prixPromo').innerText = `${prixAffiche.toLocaleString('fr-FR')} ${devise}`;
+      document.getElementById('prixPromo').innerText = formatConvertedAmount(prixAffiche);
       document.getElementById('poidsTotalCalcul').innerText = `${Math.round(poidsNetGr).toLocaleString('fr-FR')} g (${poidsReelKg.toFixed(2)} kg)`;
       document.getElementById('detailTarifKg').innerText = `${poidsFacturableKg.toFixed(2)} kg`;
-      document.getElementById('sousTotalArticles').innerText = `${sousTotal.toLocaleString('fr-FR')} ${devise}`;
-      document.getElementById('fraisTransportCalcul').innerText = `${transport.toLocaleString('fr-FR')} ${devise}`;
-      document.getElementById('fraisDouaneCalcul').innerText = `${douane.toLocaleString('fr-FR')} ${devise}`;
-      document.getElementById('montantTotalCalcul').innerText = `${total.toLocaleString('fr-FR')} ${devise}`;
+      document.getElementById('sousTotalArticles').innerText = formatConvertedAmount(sousTotal);
+      document.getElementById('fraisTransportCalcul').innerText = formatConvertedAmount(transport);
+      document.getElementById('fraisDouaneCalcul').innerText = formatConvertedAmount(douane);
+      document.getElementById('montantTotalCalcul').innerText = formatConvertedAmount(total);
 
       return { unitaire: prixAffiche, sousTotal, transport, douane, total, poidsKg: poidsReelKg, poidsGr: poidsNetGr, articles: lignes, regime, economies, isCj, moq };
     };
@@ -1193,7 +1434,7 @@
       window.quantitePanierCount = 0;
       document.getElementById('blocArticlesPanier')?.classList.add('hidden');
       document.getElementById('quantitePanier').innerText = "0";
-      document.getElementById('montantTotalCalcul').innerText = "0 FCFA";
+      document.getElementById('montantTotalCalcul').innerText = formatConvertedAmount(0);
       document.getElementById('blocQuantitePanier')?.classList.add('hidden');
       document.getElementById('formulaireLivraison')?.classList.add('hidden');
       document.getElementById('zoneBoutonsActions')?.classList.add('hidden');
@@ -1434,9 +1675,20 @@
       return null;
     }
 
+    async function chargerRepliFirebaseProduit(produitId) {
+      if (!produitId) return null;
+      try {
+        const snap = await get(ref(db, `publications/${produitId}`));
+        if (!snap.exists()) return null;
+        const val = snap.val();
+        return val && typeof val === "object" ? { ...val, id: val.id || produitId } : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
     function mettreAJourDetailsVariante(v) {
       const p = window.produitCourant || {};
-      const devise = p.devise || "FCFA";
       const stockInfo = formaterStock(v ? v.stock : p.stock);
       const poidsVal = Number(v?.poidsGr || parserPoidsEnGrammes(p.poids ?? p.weight) || estimerPoidsSecuriteGrammes(p)) || 0;
       const skuVal = v?.sku || p.sku || '';
@@ -1468,7 +1720,7 @@
       }
 
       if (v && Number(v.prix) > 0) {
-        document.getElementById('prixPromo').innerText = `${Number(v.prix).toLocaleString('fr-FR')} ${devise}`;
+        document.getElementById('prixPromo').innerText = formatConvertedAmount(Number(v.prix));
       }
     }
 
@@ -1547,7 +1799,6 @@
         btnAllEl.textContent = showAllVariantsMode ? "Pages" : `Tout (${totalAll})`;
       }
 
-      const devise = window.produitCourant?.devise || "FCFA";
       const mainImgs = collecterCandidatsImagesProduit(window.produitCourant || {});
 
       varContainer.classList.toggle('grid', showAllVariantsMode);
@@ -1558,7 +1809,7 @@
       varContainer.innerHTML = visibleIndices.map((idx) => {
         const v = window.variantesCourantes[idx];
         const st = formaterStock(v.stock);
-        const prixTxt = Number(v.prix) > 0 ? `${Number(v.prix).toLocaleString('fr-FR')} ${devise}` : '';
+        const prixTxt = Number(v.prix) > 0 ? formatConvertedAmount(Number(v.prix)) : '';
         const vImg = (!isLogoUrl(v.image) ? v.image : (mainImgs[idx % Math.max(1, mainImgs.length)] || mainImgs[0] || FALLBACK_LOGO));
         const fbList = [...(v.fallbacks || []), ...mainImgs].filter((u, i, arr) => u && u !== vImg && !isLogoUrl(u) && arr.indexOf(u) === i);
         const fbAttr = fbList.length ? ` data-fallbacks="${escapeAttr(fbList.join('||'))}"` : '';
@@ -1637,18 +1888,31 @@
     }
 
     function afficherDonneesProduit(p, preserveSelection = false) {
-      document.getElementById('produitNom').innerText = getTranslatedField(p, 'nom') || tr('defaultProductTitle');
-      document.getElementById('produitDescription').innerText = getTranslatedField(p, 'description') || tr('defaultOfferDesc');
-      const cat = getTranslatedField(p, 'categorie') || p.category || p.cat;
-      if (cat) document.getElementById('badgeCategorie').innerText = cat;
+      const titleEl = document.getElementById('produitNom');
+      const descEl = document.getElementById('produitDescription');
+      const catEl = document.getElementById('badgeCategorie');
+
+      const rawTitle = getTranslatedField(p, 'nom') || tr('defaultProductTitle');
+      const rawDesc = getTranslatedField(p, 'description') || tr('defaultOfferDesc');
+      const rawCat = getTranslatedField(p, 'categorie') || p.category || p.cat || "";
+
+      titleEl.innerText = rawTitle;
+      descEl.innerText = rawDesc;
+      if (rawCat) catEl.innerText = rawCat;
+
+      if (currentLang !== "fr") {
+        const langSnap = currentLang;
+        translateDynamicText(rawTitle, langSnap).then(t => { if (currentLang === langSnap && t) titleEl.innerText = t; });
+        translateDynamicText(rawDesc, langSnap).then(t => { if (currentLang === langSnap && t) descEl.innerText = t; });
+        if (rawCat) translateDynamicText(rawCat, langSnap).then(t => { if (currentLang === langSnap && t) catEl.innerText = t; });
+      }
 
       const pPromo = Number(p.prixPromo) || Number(p.prix) || 0;
       const pNormal = Number(p.prixNormal) || 0;
-      const devise = p.devise || "FCFA";
-      document.getElementById('prixPromo').innerText = `${pPromo.toLocaleString('fr-FR')} ${devise}`;
+      document.getElementById('prixPromo').innerText = formatConvertedAmount(pPromo);
       const elPrixNormal = document.getElementById('prixNormal');
       if (pNormal > pPromo && elPrixNormal) {
-        elPrixNormal.innerText = `${pNormal.toLocaleString('fr-FR')} ${devise}`;
+        elPrixNormal.innerText = formatConvertedAmount(pNormal);
         elPrixNormal.classList.remove('hidden');
       } else if (elPrixNormal) {
         elPrixNormal.classList.add('hidden');
@@ -1702,7 +1966,6 @@
       window.parrainAffilie = urlParams.get('ref') || urlParams.get('aff') || "aucun";
       window.produitIdCourant = produitId;
 
-      // 0. Données transmises depuis index.html (0 RTDB, 0 R2)
       const transmitted = trouverProduitTransmisOuCache(produitId);
       if (transmitted) {
         window.produitCourant = transmitted;
@@ -1713,7 +1976,6 @@
 
       if (!produitId) return;
 
-      // 1. Repli catalogue R2 en cache (0 RTDB)
       if (!estProduitComplet(window.produitCourant)) {
         const r2Item = await chargerDepuisR2Catalogue(produitId);
         if (r2Item) {
@@ -1723,9 +1985,16 @@
         }
       }
 
-      // 2. Enrichissement R2 avec cache 24h (meta.json + translations.json + contenu.txt)
       const enriched = await enrichirProduitDepuisR2(produitId, window.produitCourant || {});
       window.produitCourant = fusionnerProduits(window.produitCourant, enriched);
+
+      if (!estProduitComplet(window.produitCourant)) {
+        const fbItem = await chargerRepliFirebaseProduit(produitId);
+        if (fbItem) {
+          window.produitCourant = fusionnerProduits(fbItem, window.produitCourant);
+        }
+      }
+
       memProductCache.set(String(produitId), window.produitCourant);
       try { sessionStorage.setItem(`dakpro_product_${produitId}`, JSON.stringify(window.produitCourant)); } catch (e) {}
       afficherDonneesProduit(window.produitCourant, true);
@@ -1818,6 +2087,7 @@
         if (dict[key]) el.textContent = dict[key];
       });
       mettreAJourEtatConnexionUI(auth.currentUser || (window.estConnecte ? { uid: window.currentUserUID } : null));
+      if (window._lastAnnouncementData) applyAnnouncementData(window._lastAnnouncementData);
       if (refreshProduct && window.produitCourant) {
         afficherDonneesProduit(window.produitCourant, true);
         rendrePanierVariantes();
@@ -1830,6 +2100,7 @@
       try {
         const cached = JSON.parse(localStorage.getItem("dakpro_cached_announcement") || "null");
         if (cached && cached.ts && (Date.now() - cached.ts) < ANNOUNCEMENT_TTL_MS && cached.data) {
+          window._lastAnnouncementData = cached.data;
           applyAnnouncementData(cached.data);
           return;
         }
@@ -1838,6 +2109,7 @@
         const snap = await get(ref(db, "annonces/faya_buzz"));
         if (!snap.exists()) return;
         const data = snap.val() || {};
+        window._lastAnnouncementData = data;
         try { localStorage.setItem("dakpro_cached_announcement", JSON.stringify({ ts: Date.now(), data })); } catch (e) {}
         applyAnnouncementData(data);
       } catch (e) {}
@@ -1847,10 +2119,17 @@
       if (!data || data.actif === false) return;
       const titleEl = document.getElementById("fayaBuzzTitle");
       const textEl = document.getElementById("fayaBuzzText");
-      const tTitle = data[`titre_${currentLang}`] || data.titre;
-      const tText = data[`texte_${currentLang}`] || data.texte;
-      if (titleEl && tTitle) titleEl.textContent = String(tTitle).trim();
-      if (textEl && tText) textEl.textContent = String(tText).trim();
+      const explicitTitle = currentLang !== "fr" ? (data[`titre_${currentLang}`] || "") : "";
+      const explicitText = currentLang !== "fr" ? (data[`texte_${currentLang}`] || data[`description_${currentLang}`] || "") : "";
+      const rawTitle = String(explicitTitle || data.titre || data.title || tr("officialAnnouncement")).trim();
+      const rawText = String(explicitText || data.texte || data.text || data.description || tr("welcomeText")).trim();
+      if (titleEl) titleEl.textContent = rawTitle;
+      if (textEl) textEl.textContent = rawText;
+      if (currentLang !== "fr") {
+        const langSnap = currentLang;
+        if (!explicitTitle && titleEl) translateDynamicText(rawTitle, langSnap).then(t => { if (currentLang === langSnap && t) titleEl.textContent = t; });
+        if (!explicitText && textEl) translateDynamicText(rawText, langSnap).then(t => { if (currentLang === langSnap && t) textEl.textContent = t; });
+      }
     }
 
     document.getElementById("langMainBtn")?.addEventListener("click", (e) => { e.stopPropagation(); document.getElementById("langMenu")?.classList.toggle("show"); });
