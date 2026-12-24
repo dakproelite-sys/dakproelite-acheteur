@@ -12,9 +12,9 @@
 <script src="https://cdn.fedapay.com/checkout.js?v=1.1.7"></script>
 
 <!-- SDK FIREBASE COMPATIBILITÉ UNIVERSELLE -->
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <style>
 :root{
@@ -34,14 +34,15 @@ html{ scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
 body{ min-height:100vh; background:var(--black); color:var(--white); font-family:Poppins,sans-serif; display:flex; flex-direction:column; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%; }
 
 .header{ position:sticky; top:0; z-index:5000; width:100%; min-height:70px; display:flex; align-items:center; gap:10px; padding:10px 12px; background:linear-gradient(to bottom, #131921, #050505); border-bottom:2px solid var(--gold); }
-.logo-container{ width:50px !important; height:50px !important; min-width:50px !important; min-height:50px !important; border-radius:50% !important; border:2px solid var(--gold) !important; overflow:hidden !important; display:flex !important; align-items:center !important; justify-content:center !important; background:#000 !important; cursor:pointer; }
+.logo-container{ width:50px !important; height:50px !important; min-width:50px !important; min-height:50px !important; border-radius:50% !important; border:2px solid var(--gold) !important; overflow:hidden !important; display:flex !important; align-items:center !important; justify-content:center !important; background:#000 !important; cursor:pointer; flex-shrink:0; }
 .logo{ width:100% !important; height:100% !important; object-fit:contain !important; }
 .search-container{ flex:1; min-width:0; display:flex; align-items:center; }
 #searchBar{ width:100%; height:40px; border:1px solid var(--gold); border-radius:20px; background:#000; color:#fff; padding:0 14px; outline:none; font-size:12px; }
 #searchBar::placeholder{ color:#888; font-size:11px; }
 
 .nav-icons{ display:flex; align-items:center; gap:12px; flex-shrink:0; }
-.nav-item{ display:flex; flex-direction:column; align-items:center; color:#fff; text-decoration:none; font-size:9px; cursor:pointer; }
+.nav-item{ display:flex; flex-direction:column; align-items:center; color:#fff; text-decoration:none; font-size:9px; cursor:pointer; padding:4px 6px; border-radius:8px; }
+.nav-item:hover{ color:var(--gold-light); background:rgba(212,175,55,0.1); }
 .nav-item>span:first-child{ font-size:18px; line-height:20px; }
 
 .navigation-bar-container{ width:100%; padding:8px 12px; display:flex; gap:10px; align-items:center; background:rgba(11,14,19,0.9); border-bottom:1px solid rgba(212,175,55,0.2); overflow-x:auto; -webkit-overflow-scrolling:touch; }
@@ -50,40 +51,42 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
 .cat-scroll::-webkit-scrollbar{ display:none; }
 .cat-btn{ flex:0 0 auto; padding:7px 12px; border:1px solid var(--gold); border-radius:16px; background:transparent; color:#fff; cursor:pointer; white-space:nowrap; font-size:11px; }
 .cat-btn.active{ background:var(--gold); color:#000; font-weight:800; }
+.cat-count{ display:inline-block; margin-left:4px; padding:1px 5px; border-radius:999px; background:rgba(212,175,55,0.18); color:var(--gold-light); font-size:9px; font-weight:700; }
+.cat-btn.active .cat-count{ background:rgba(0,0,0,0.18); color:#000; }
 
 .products{ width:100%; max-width:1800px; margin:0 auto; padding:10px; background:#ffffff; border-radius:10px; display:grid; grid-template-columns:repeat(2,1fr); gap:12px; align-content:start; flex:1; }
 @media(min-width:600px){ .products{ grid-template-columns:repeat(3,1fr); gap:14px; padding:14px; } }
 @media(min-width:900px){ .products{ grid-template-columns:repeat(4,1fr); gap:16px; padding:16px; } }
 @media(min-width:1200px){ .products{ grid-template-columns:repeat(6,1fr); gap:18px; } }
 
-.card{ 
-  display:flex; 
-  flex-direction:column; 
-  justify-content:space-between; 
-  padding:10px; 
-  background:#ffffff; 
-  border:1px solid #e2e8f0; 
-  border-radius:10px; 
-  height:410px; 
-  box-shadow:0 2px 8px rgba(0,0,0,0.05); 
+.card{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  padding:10px;
+  background:#ffffff;
+  border:1px solid #e2e8f0;
+  border-radius:10px;
+  height:410px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.05);
   overflow:hidden;
 }
 
-.media-container{ 
-  width:100%; 
-  height:150px; 
-  border-radius:6px; 
-  overflow:hidden; 
-  background:#000; 
+.media-container{
+  width:100%;
+  height:150px;
+  border-radius:6px;
+  overflow:hidden;
+  background:#000;
   flex-shrink:0;
-  display:flex; 
-  align-items:center; 
-  justify-content:center; 
-  border:1px solid #f1f5f9; 
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid #f1f5f9;
 }
 .card img, .card video{ width:100%; height:100%; object-fit:cover; display:block; }
 
-.card-body-content {
+.card-body-content{
   flex:1;
   display:flex;
   flex-direction:column;
@@ -91,36 +94,36 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
   margin-top:4px;
 }
 
-.card h3{ 
-  font-size:11.5px; 
-  font-weight:700; 
-  color:#1a1a1a; 
-  margin:2px 0; 
-  display:-webkit-box; 
-  -webkit-line-clamp:1; 
-  -webkit-box-orient:vertical; 
-  overflow:hidden; 
-  text-transform:uppercase; 
+.card h3{
+  font-size:11.5px;
+  font-weight:700;
+  color:#1a1a1a;
+  margin:2px 0;
+  display:-webkit-box;
+  -webkit-line-clamp:1;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  text-transform:uppercase;
 }
 
-.card-location {
-  font-size:9.5px; 
-  color:#b48a00; 
-  font-weight:bold; 
-  margin-bottom:4px; 
-  white-space:nowrap; 
-  overflow:hidden; 
+.card-location{
+  font-size:9.5px;
+  color:#b48a00;
+  font-weight:bold;
+  margin-bottom:4px;
+  white-space:nowrap;
+  overflow:hidden;
   text-overflow:ellipsis;
 }
 
-.description-apercu{ 
-  font-size:9.5px; 
-  color:#64748b; 
-  line-height:1.3; 
-  display:-webkit-box; 
-  -webkit-line-clamp:3; 
-  -webkit-box-orient:vertical; 
-  overflow:hidden; 
+.description-apercu{
+  font-size:9.5px;
+  color:#64748b;
+  line-height:1.3;
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
   text-overflow:ellipsis;
 }
 
@@ -130,6 +133,38 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
 .btn-action{ flex:1; min-width:0; padding:7px 2px; border-radius:5px; font-size:9.5px; font-weight:700; text-align:center; cursor:pointer; border:none; text-decoration:none; display:flex; align-items:center; justify-content:center; white-space:nowrap; color:#fff; }
 .btn-view{ background:var(--blue); }
 .btn-copy{ background:#334155; }
+
+.pagination-bar{
+  width:100%;
+  max-width:1800px;
+  margin:0 auto;
+  padding:12px 14px 16px;
+  background:#ffffff;
+  border-radius:0 0 10px 10px;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  flex-wrap:wrap;
+  color:#334155;
+  font-size:11px;
+}
+.btn-more-cat{
+  padding:8px 16px;
+  border:1px solid var(--gold);
+  border-radius:18px;
+  background:#12161f;
+  color:var(--gold-light);
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+}
+.btn-more-cat.secondary{
+  background:#f1f5f9;
+  color:#0f172a;
+  border-color:#94a3b8;
+}
+.btn-more-cat:disabled{ opacity:.45; cursor:not-allowed; }
 
 .modal-overlay{ position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); display:none; justify-content:center; align-items:center; z-index:10000; padding:10px; }
 .modal-card{ background:#0a0d14; border:1px solid var(--gold); border-radius:12px; padding:15px; max-width:520px; width:100%; color:#fff; text-align:left; box-shadow:0 10px 25px rgba(0,0,0,0.5); max-height:90vh; display:flex; flex-direction:column; }
@@ -142,29 +177,103 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
 .btn-unlock{ background:var(--gold); color:#000; font-weight:800; }
 .btn-close{ background:#333; color:#fff; margin-top:8px; }
 
-.app-footer{ margin-top:20px; background:#131921; border-top:2px solid var(--gold); color:#ddd; font-size:11px; text-align:center; }
-.footer-language-container{ display:flex; justify-content:center; align-items:center; padding:12px; background:rgba(0,0,0,0.5); border-top:1px solid #222; border-bottom:1px solid #222; position:relative; }
-.lang-dropdown-wrapper{ position:relative; display:inline-block; }
-.lang-main-btn{ background:#1a222d; border:1px solid var(--gold); color:#fff; padding:6px 12px; border-radius:16px; font-size:11px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-weight:600; }
-.lang-menu{ display:none; position:absolute; bottom:100%; left:50%; transform:translateX(-50%); margin-bottom:6px; background:#12161f; border:1px solid var(--gold); border-radius:8px; overflow:hidden; box-shadow:0 4px 12px rgba(0,0,0,0.5); z-index:100; min-width:150px; max-height:240px; overflow-y:auto; }
-.lang-menu.show{ display:block; }
-.lang-option{ width:100%; padding:8px 12px; background:transparent; border:none; color:#fff; text-align:left; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:6px; }
-.lang-option:hover{ background:var(--gold); color:#000; font-weight:700; }
-.footer-bottom-bar{ padding:12px; background:#000; text-align:center; color:#777; font-size:9px; }
+/* FOOTER COMPLET (HARMONISÉ AVEC INDEX) */
+.app-footer{
+margin-top:20px;background:#131921;
+border-top:2px solid var(--gold);color:#ddd;font-size:11px;
+}
+.footer-announcement{
+padding:16px 18px;text-align:center;
+background:linear-gradient(180deg,#161c26,#0e1218);
+border-bottom:1px solid rgba(212,175,55,.28);
+max-width:920px;margin:0 auto;
+}
+.footer-announcement-badge{
+display:inline-block;
+padding:2px 10px;
+margin-bottom:6px;
+border-radius:999px;
+border:1px solid rgba(212,175,55,.45);
+background:rgba(212,175,55,.1);
+color:var(--gold-light);
+font-size:9px;font-weight:700;
+letter-spacing:.06em;
+text-transform:uppercase;
+}
+.footer-announcement h4{
+color:var(--gold);
+margin-bottom:6px;
+font-size:13px;
+font-weight:700;
+letter-spacing:.02em;
+}
+.footer-announcement p{
+color:#e2e8f0;
+font-size:11px;
+line-height:1.55;
+max-width:720px;
+margin:0 auto;
+}
+.footer-links-grid{
+display:grid;grid-template-columns:repeat(3,1fr);
+gap:10px;width:100%;max-width:1000px;
+margin:auto;padding:15px;text-align:left;
+}
+.footer-column h5{
+color:var(--gold);font-size:11px;margin-bottom:8px;
+text-transform:uppercase;
+}
+.footer-column ul{list-style:none}
+.footer-column li{margin-bottom:6px}
+.footer-column a{color:#aaa;text-decoration:none}
+.footer-column a:hover{color:var(--gold-light)}
+
+.footer-language-container{
+display:flex;justify-content:center;align-items:center;
+padding:12px;background:rgba(0,0,0,.5);
+border-top:1px solid #222;border-bottom:1px solid #222;
+position:relative;
+}
+.lang-dropdown-wrapper{position:relative;display:inline-block}
+.lang-main-btn{
+background:#1a222d;border:1px solid var(--gold);
+color:#fff;padding:6px 12px;border-radius:16px;
+font-size:11px;cursor:pointer;
+display:inline-flex;align-items:center;gap:6px;font-weight:600;
+}
+.lang-menu{
+display:none;position:absolute;bottom:100%;left:50%;
+transform:translateX(-50%);margin-bottom:6px;
+background:#12161f;border:1px solid var(--gold);
+border-radius:8px;overflow:hidden;z-index:100;
+min-width:150px;max-height:240px;overflow-y:auto;
+box-shadow:0 4px 12px rgba(0,0,0,.5);
+}
+.lang-menu.show{display:block}
+.lang-option{
+width:100%;padding:8px 12px;background:transparent;
+border:none;color:#fff;text-align:left;font-size:11px;
+cursor:pointer;display:flex;align-items:center;gap:6px;
+}
+.lang-option:hover{background:var(--gold);color:#000;font-weight:700}
+.footer-bottom-bar{
+padding:12px;background:#000;text-align:center;
+color:#777;font-size:9px;
+}
 </style>
 </head>
 
 <body>
 
 <header class="header">
-<div class="logo-container" onclick="window.location.href='index.html'">
+<div class="logo-container" onclick="window.location.href='index.html'" title="Accueil">
 <img class="logo" src="https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png" alt="Logo DAKPROÉLITE">
 </div>
 <div class="search-container">
 <input type="search" id="searchBar" placeholder="Rechercher un professionnel..." data-i18n-placeholder="searchPlaceholder">
 </div>
 <div class="nav-icons">
-<a href="panier.html" class="nav-item"><span>🛒</span><span data-i18n="navCart">Panier</span></a>
+<a href="index.html" class="nav-item"><span>🏠</span><span data-i18n="navHome">Accueil</span></a>
 <a href="profil-acheteur.html" class="nav-item"><span>👤</span><span data-i18n="navAccount">Compte</span></a>
 </div>
 </header>
@@ -176,6 +285,13 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
 <main class="products" id="products">
 <div style="grid-column:1/-1; text-align:center; color:#64748b; padding:30px 10px; font-size:12px;" data-i18n="loadingPros">Chargement des professionnels...</div>
 </main>
+
+<div class="pagination-bar" id="paginationBar">
+<button type="button" class="btn-more-cat secondary" id="btnPrevPage" data-i18n="prevPage">◀ Précédent (-14)</button>
+<span id="paginationInfo"></span>
+<button type="button" class="btn-more-cat" id="btnNextPage" data-i18n="nextPage">Suivant (+14) ▶</button>
+<button type="button" class="btn-more-cat secondary" id="btnLoadMoreCat" data-i18n="loadMoreCat">Charger plus (+14)</button>
+</div>
 
 <!-- MODAL DÉTAIL & PAIEMENT AVEC DESCRIPTION COMPLÈTE DÉROULANTE -->
 <div class="modal-overlay" id="contactModal">
@@ -207,6 +323,44 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
 </div>
 
 <footer class="app-footer">
+<section class="footer-announcement">
+<span class="footer-announcement-badge">DAKPROÉLITE • INFO</span>
+<h4 id="fayaBuzzTitle" data-i18n="officialAnnouncement">
+⚡ Annonce Officielle
+</h4>
+<p id="fayaBuzzText" data-i18n="welcomeText">
+Bienvenue sur DAKPROÉLITE !
+</p>
+</section>
+
+<div class="footer-links-grid">
+<div class="footer-column">
+<h5 data-i18n="navAndHelp">Aide</h5>
+<ul>
+<li><a href="index.html" data-i18n="navHome">Accueil</a></li>
+<li><a href="support-rapide.html" data-i18n="quickSupport">Support</a></li>
+<li><a href="aide.html" data-i18n="helpCenter">Aide</a></li>
+<li><a href="profil-acheteur.html" data-i18n="myAccount">Compte</a></li>
+</ul>
+</div>
+
+<div class="footer-column">
+<h5 data-i18n="rulesAndLegal">Légal</h5>
+<ul>
+<li><a href="reglement-interieur.html" data-i18n="internalRules">Règlement</a></li>
+<li><a href="politique-confidentialite.html" data-i18n="privacyPolicy">Confidentialité</a></li>
+</ul>
+</div>
+
+<div class="footer-column">
+<h5 data-i18n="earnMoney">Gagner</h5>
+<ul>
+<li><a href="programme-ambassadeur.html" data-i18n="ambassadorProgram">Ambassadeur</a></li>
+<li><a href="https://vendeur.dakproelite.com" class="seller-link" data-i18n="becomeSeller">🛍️ Vendeur</a></li>
+</ul>
+</div>
+</div>
+
 <div class="footer-language-container">
 <div class="lang-dropdown-wrapper">
 <button type="button" class="lang-main-btn" id="langMainBtn">
@@ -223,10 +377,25 @@ body{ min-height:100vh; background:var(--black); color:var(--white); font-family
 </div>
 </div>
 </div>
-<div class="footer-bottom-bar">© 2026 DAKPROÉLITE. Tous droits réservés.</div>
+
+<div class="footer-bottom-bar">
+© 2026 DAKPROÉLITE. Tous droits réservés.
+</div>
 </footer>
 
 <script>
+/* CONFIGURATION CLOUDFLARE R2 (PRIORITÉ LECTURE + ÉCONOMIE BANDE PASSANTE RTDB) */
+const R2_BASE_URL = "https://pub-540cb77467cc4ec1b4a6326433f9bc00.r2.dev";
+const R2_METIERS_INDEX_URL = `${R2_BASE_URL}/metiers/index.json`;
+const R2_METIERS_PREFIX = "metiers_publications/";
+const LOGO_URL = "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
+
+const CATEGORY_MAX_DISPLAY = 14;
+const METIERS_CACHE_VERSION = "2026-12-24-r2-metiers-v2";
+const METIERS_CACHE_KEY = "dakpro_cached_metiers_v2";
+const METIERS_CATS_CACHE_KEY = "dakpro_r2_metiers_categories_v2";
+const RTDB_METIERS_CATS_KEY = "dakpro_rtdb_metiers_categories_v2";
+
 const firebaseConfig = {
 apiKey: "AIzaSyDR7INHKaazaqZt-xIcjk10JFiy58uXKO8",
 authDomain: "dakproelite.firebaseapp.com",
@@ -237,32 +406,114 @@ messagingSenderId: "580591769206",
 appId: "1:580591769206:web:4f67f8aadbf3d051087157"
 };
 
-if (!firebase.apps.length) {
-  firebase.initializeApp(firebaseConfig);
+let db = null;
+let auth = null;
+let firebaseReady = false;
+let r2MetiersLoaded = false;
+let announcementDataCache = null;
+let renderSeq = 0;
+
+function initFirebaseApp(){
+  if (firebaseReady && db) return true;
+  try {
+    if (typeof firebase !== "undefined") {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      auth = firebase.auth();
+      firebaseReady = true;
+      auth.onAuthStateChanged(user => {
+        currentUser = user;
+      });
+      return true;
+    }
+  } catch (err) {
+    console.warn("Firebase non initialisé :", err);
+  }
+  return false;
 }
 
-const db = firebase.database();
-const auth = firebase.auth();
+function purgeOldMetiersCache(){
+  try {
+    const ver = localStorage.getItem("dakpro_metiers_version");
+    if (ver !== METIERS_CACHE_VERSION) {
+      localStorage.removeItem("dakpro_cached_metiers");
+      localStorage.removeItem("dakpro_cached_metiers_v1");
+      localStorage.setItem("dakpro_metiers_version", METIERS_CACHE_VERSION);
+    }
+  } catch (_) {}
+}
+purgeOldMetiersCache();
 
-const R2_BUCKET = "dakproelite-stockage";
-const R2_ENDPOINT = "https://9f21e766d328909dbd1baeb6fe55ac8.r2.cloudflarestorage.com";
-const R2_METIERS_PREFIX = "metiers_publications/";
+function safeJSON(key, fallback){
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
 
-let cachedMetiers = localStorage.getItem("dakpro_cached_metiers");
-window.allMetiersData = cachedMetiers ? JSON.parse(cachedMetiers) : [];
+function resolveR2Url(source){
+  if (!source || typeof source !== "string") return "";
+  const raw = source.trim();
+  if (!raw) return "";
+  if (raw.startsWith("data:") || raw.startsWith("blob:")) return raw;
+  if (raw.startsWith(`${R2_BASE_URL}/`)) return raw;
+  if (raw.includes("i.postimg.cc")) return raw;
+  if (raw.startsWith("http://") || raw.startsWith("https://")) {
+    const idx = raw.indexOf("metiers_publications/");
+    if (idx !== -1) return `${R2_BASE_URL}/${raw.slice(idx).replace(/^\/+/, "")}`;
+    const mIdx = raw.indexOf("metiers/");
+    if (mIdx !== -1) return `${R2_BASE_URL}/${raw.slice(mIdx).replace(/^\/+/, "")}`;
+    return raw;
+  }
+  return `${R2_BASE_URL}/${raw.replace(/^\/+/, "")}`;
+}
 
-let currentCat = "Tous";
+function normalizeCatKey(cat){
+  return String(cat || "").trim().toLowerCase();
+}
+
+function getMetierCategory(item){
+  return String(item?.categorie || item?.category || item?.metier || "").trim();
+}
+
+let r2MetierCategories = safeJSON(METIERS_CATS_CACHE_KEY, []);
+if (!Array.isArray(r2MetierCategories)) r2MetierCategories = [];
+
+let rtdbMetierCategories = safeJSON(RTDB_METIERS_CATS_KEY, []);
+if (!Array.isArray(rtdbMetierCategories)) rtdbMetierCategories = [];
+
+window.allMetiersData = safeJSON(METIERS_CACHE_KEY, []);
+if (!Array.isArray(window.allMetiersData)) window.allMetiersData = [];
+
+let currentCat = "";
+let currentPage = 0;
 let currentUser = null;
+let rtdbMetiersCatsFetched = false;
+const categoryRtdbLimits = new Map();
+const categoryRtdbExhausted = new Set();
 
 const translations = {
 fr: {
 name: "Français", searchPlaceholder: "Rechercher un professionnel...",
-navCart: "Panier", navAccount: "Compte", loadingPros: "Chargement des professionnels...",
-allCategory: "Tous", viewBtn: "👁️ Voir", copyBtn: "🔗 Partager", copiedMsg: "✅ Copié !", closeBtn: "Fermer",
+navHome: "Accueil", navAccount: "Compte", loadingPros: "Chargement des professionnels...",
+emptyPros: "Aucun professionnel disponible dans cette catégorie.",
+viewBtn: "👁️ Voir", copyBtn: "🔗 Partager", copiedMsg: "✅ Copié !", closeBtn: "Fermer",
 modalCountry: "🌍 Pays :", modalCity: "📍 Localité :", modalDescLabel: "📄 Description complète :",
 modalPhone: "📞 Téléphone :", modalWhatsapp: "💬 WhatsApp :",
 waBtn: "💬 Discuter sur WhatsApp", callBtn: "📞 Appeler directement",
 unlockBtn: "🔒 Voir les coordonnées (Pass 4 Mois - 2 000 FCFA)",
+prevPage: "◀ Précédent (-14)", nextPage: "Suivant (+14) ▶", loadMoreCat: "Charger plus (+14)",
+pageInfo: "Page {page}/{pages} • {shown} affichés (lot de 14)",
+officialAnnouncement: "⚡ Annonce Officielle",
+welcomeText: "Bienvenue sur DAKPROÉLITE, votre plateforme internationale de référence !",
+navAndHelp: "Aide", quickSupport: "Support", helpCenter: "Centre d'aide",
+myAccount: "Mon Compte", rulesAndLegal: "Légal",
+internalRules: "Règlement", privacyPolicy: "Confidentialité",
+earnMoney: "Gagner", ambassadorProgram: "Ambassadeur", becomeSeller: "🛍️ Vendeur",
 loginAlert: "Veuillez vous connecter à votre compte pour accéder aux coordonnées.",
 paymentPrompt: "Pour accéder à tous les professionnels pendant 4 mois, un règlement de 2 000 FCFA est requis.\n\nVoulez-vous procéder au paiement sécurisé ?",
 paymentSuccess: "🎉 Paiement réussi ! Votre Pass 4 Mois est activé.",
@@ -270,33 +521,333 @@ paymentCanceled: "Paiement annulé.", paymentFailed: "Transaction non validée. 
 },
 en: {
 name: "English", searchPlaceholder: "Search for a professional...",
-navCart: "Cart", navAccount: "Account", loadingPros: "Loading professionals...",
-allCategory: "All", viewBtn: "👁️ View", copyBtn: "🔗 Share", copiedMsg: "✅ Copied!", closeBtn: "Close",
+navHome: "Home", navAccount: "Account", loadingPros: "Loading professionals...",
+emptyPros: "No professionals available in this category.",
+viewBtn: "👁️ View", copyBtn: "🔗 Share", copiedMsg: "✅ Copied!", closeBtn: "Close",
 modalCountry: "🌍 Country:", modalCity: "📍 Location:", modalDescLabel: "📄 Full Description:",
 modalPhone: "📞 Phone:", modalWhatsapp: "💬 WhatsApp:",
 waBtn: "💬 Chat on WhatsApp", callBtn: "📞 Call Directly",
 unlockBtn: "🔒 View Contact Details (4-Month Pass - 2,000 FCFA)",
+prevPage: "◀ Previous (-14)", nextPage: "Next (+14) ▶", loadMoreCat: "Load more (+14)",
+pageInfo: "Page {page}/{pages} • {shown} shown (batch of 14)",
+officialAnnouncement: "⚡ Official Announcement",
+welcomeText: "Welcome to DAKPROÉLITE!",
+navAndHelp: "Help", quickSupport: "Support", helpCenter: "Help Center",
+myAccount: "My Account", rulesAndLegal: "Legal",
+internalRules: "Rules", privacyPolicy: "Privacy Policy",
+earnMoney: "Earn", ambassadorProgram: "Ambassador Program", becomeSeller: "🛍️ Become Seller",
 loginAlert: "Please log in to your account to view contact details.",
 paymentPrompt: "To access all professionals for 4 months, a payment of 2,000 FCFA is required.\n\nDo you want to proceed with secure payment?",
 paymentSuccess: "🎉 Payment successful! Your 4-Month Pass is activated.",
 paymentCanceled: "Payment canceled.", paymentFailed: "Transaction not validated. Please try again."
+},
+es: {
+name: "Español", searchPlaceholder: "Buscar profesional...",
+navHome: "Inicio", navAccount: "Cuenta", loadingPros: "Cargando profesionales...",
+emptyPros: "No hay profesionales en esta categoría.",
+viewBtn: "👁️ Ver", copyBtn: "🔗 Compartir", copiedMsg: "✅ ¡Copiado!", closeBtn: "Cerrar",
+modalCountry: "🌍 País:", modalCity: "📍 Ubicación:", modalDescLabel: "📄 Descripción completa:",
+modalPhone: "📞 Teléfono:", modalWhatsapp: "💬 WhatsApp:",
+waBtn: "💬 Chatear en WhatsApp", callBtn: "📞 Llamar directamente",
+unlockBtn: "🔒 Ver contacto (Pase 4 meses - 2 000 FCFA)",
+prevPage: "◀ Anterior (-14)", nextPage: "Siguiente (+14) ▶", loadMoreCat: "Cargar más (+14)",
+pageInfo: "Página {page}/{pages} • {shown} visibles (lote de 14)",
+officialAnnouncement: "⚡ Anuncio Oficial",
+welcomeText: "¡Bienvenido a DAKPROÉLITE!",
+navAndHelp: "Ayuda", quickSupport: "Soporte", helpCenter: "Centro de Ayuda",
+myAccount: "Mi Cuenta", rulesAndLegal: "Legal",
+internalRules: "Reglamento", privacyPolicy: "Privacidad",
+earnMoney: "Ganar", ambassadorProgram: "Embajador", becomeSeller: "🛍️ Vendedor",
+loginAlert: "Inicia sesión para ver los datos de contacto.",
+paymentPrompt: "Para acceder durante 4 meses se requieren 2 000 FCFA. ¿Continuar?",
+paymentSuccess: "🎉 ¡Pago completado! Pase de 4 meses activado.",
+paymentCanceled: "Pago cancelado.", paymentFailed: "Transacción no validada."
+},
+zh: {
+name: "中文", searchPlaceholder: "搜索专业人士...",
+navHome: "首页", navAccount: "账户", loadingPros: "正在加载专业人士...",
+emptyPros: "该分类暂无专业人士。",
+viewBtn: "👁️ 查看", copyBtn: "🔗 分享", copiedMsg: "✅ 已复制！", closeBtn: "关闭",
+modalCountry: "🌍 国家：", modalCity: "📍 地点：", modalDescLabel: "📄 完整描述：",
+modalPhone: "📞 电话：", modalWhatsapp: "💬 WhatsApp：",
+waBtn: "💬 WhatsApp 聊天", callBtn: "📞 直接拨打",
+unlockBtn: "🔒 查看联系方式（4个月通行证 - 2,000 FCFA）",
+prevPage: "◀ 上一页 (-14)", nextPage: "下一页 (+14) ▶", loadMoreCat: "加载更多 (+14)",
+pageInfo: "第 {page}/{pages} 页 • 显示 {shown} 条（每批 14 条）",
+officialAnnouncement: "⚡ 官方公告",
+welcomeText: "欢迎来到 DAKPROÉLITE！",
+navAndHelp: "帮助", quickSupport: "支持", helpCenter: "帮助中心",
+myAccount: "我的账户", rulesAndLegal: "规则与法律",
+internalRules: "规则", privacyPolicy: "隐私政策",
+earnMoney: "赚钱", ambassadorProgram: "大使计划", becomeSeller: "🛍️ 成为卖家",
+loginAlert: "请先登录账户以查看联系方式。",
+paymentPrompt: "4个月通行证需支付 2,000 FCFA，是否继续？",
+paymentSuccess: "🎉 支付成功！4个月通行证已激活。",
+paymentCanceled: "支付已取消。", paymentFailed: "交易未通过验证。"
+},
+bn: {
+name: "বাংলা", searchPlaceholder: "পেশাজীবী খুঁজুন...",
+navHome: "হোম", navAccount: "অ্যাকাউন্ট", loadingPros: "পেশাজীবী লোড হচ্ছে...",
+emptyPros: "এই বিভাগে কোনো পেশাজীবী নেই।",
+viewBtn: "👁️ দেখুন", copyBtn: "🔗 শেয়ার", copiedMsg: "✅ কপি হয়েছে!", closeBtn: "বন্ধ করুন",
+modalCountry: "🌍 দেশ:", modalCity: "📍 অবস্থান:", modalDescLabel: "📄 সম্পূর্ণ বিবরণ:",
+modalPhone: "📞 ফোন:", modalWhatsapp: "💬 WhatsApp:",
+waBtn: "💬 WhatsApp-এ কথা বলুন", callBtn: "📞 সরাসরি কল করুন",
+unlockBtn: "🔒 যোগাযোগ দেখুন (৪ মাস পাস - ২,০০০ FCFA)",
+prevPage: "◀ আগের (-14)", nextPage: "পরের (+14) ▶", loadMoreCat: "আরও দেখুন (+14)",
+pageInfo: "পৃষ্ঠা {page}/{pages} • {shown}টি দেখাচ্ছে (১৪টির ব্যাচ)",
+officialAnnouncement: "⚡ অফিসিয়াল ঘোষণা",
+welcomeText: "DAKPROÉLITE-এ স্বাগতম!",
+navAndHelp: "সহায়তা", quickSupport: "সহায়তা", helpCenter: "সহায়তা কেন্দ্র",
+myAccount: "অ্যাকাউন্ট", rulesAndLegal: "নিয়মাবলী",
+internalRules: "নিয়ম", privacyPolicy: "গোপনীয়তা নীতি",
+earnMoney: "আয় করুন", ambassadorProgram: "অ্যাম্বাসেডর", becomeSeller: "🛍️ বিক্রেতা",
+loginAlert: "যোগাযোগ দেখতে অনুগ্রহ করে লগইন করুন।",
+paymentPrompt: "৪ মাসের পাসের জন্য ২,০০০ FCFA প্রয়োজন। এগিয়ে যাবেন?",
+paymentSuccess: "🎉 পেমেন্ট সফল! ৪ মাসের পাস সক্রিয়।",
+paymentCanceled: "পেমেন্ট বাতিল।", paymentFailed: "লেনদেন যাচাই হয়নি।"
+},
+yo: {
+name: "Yorùbá", searchPlaceholder: "Wa akọṣẹmọṣẹ...",
+navHome: "Ilé", navAccount: "Àkántì", loadingPros: "N gbe awọn akọṣẹmọṣẹ wọle...",
+emptyPros: "Ko si akọṣẹmọṣẹ ninu ẹka yii.",
+viewBtn: "👁️ Wo", copyBtn: "🔗 Pín", copiedMsg: "✅ A ti daakọ!", closeBtn: "Tì",
+modalCountry: "🌍 Orílẹ̀-èdè:", modalCity: "📍 Ipo:", modalDescLabel: "📄 Àpèjúwe kíkún:",
+modalPhone: "📞 Fóònù:", modalWhatsapp: "💬 WhatsApp:",
+waBtn: "💬 Ṣòrò lórí WhatsApp", callBtn: "📞 Pe tààrà",
+unlockBtn: "🔒 Wo kànnàkànnà (Oṣù 4 - 2,000 FCFA)",
+prevPage: "◀ Ṣáájú (-14)", nextPage: "Tókàn (+14) ▶", loadMoreCat: "Fi diẹ sii (+14)",
+pageInfo: "Ojú-ìwé {page}/{pages} • {shown} hàn (14 ní ẹ̀ẹ̀kan)",
+officialAnnouncement: "⚡ Ikede Oṣiṣẹ",
+welcomeText: "Kaabọ si DAKPROÉLITE!",
+navAndHelp: "Iranlọwọ", quickSupport: "Atilẹyin", helpCenter: "Ile-iṣẹ Iranlọwọ",
+myAccount: "Akọntẹ mi", rulesAndLegal: "Ofin",
+internalRules: "Awọn Ofin", privacyPolicy: "Asiri",
+earnMoney: "Gba Owo", ambassadorProgram: "Eto Aṣoju", becomeSeller: "🛍️ Di Olutaja",
+loginAlert: "Jọ̀wọ́ wọlé sí àkántì rẹ láti wo kànnàkànnà.",
+paymentPrompt: "Ìsanwó 2,000 FCFA ni a nílò fún oṣù 4. Ṣé kí a tẹ̀síwájú?",
+paymentSuccess: "🎉 Ìsanwó yọrí! Pásì oṣù 4 ti ṣiṣẹ́.",
+paymentCanceled: "A fagilé ìsanwó.", paymentFailed: "Ìdúnàádúrà kò dájú."
+},
+fon: {
+name: "Fɔ̀ngbè", searchPlaceholder: "Ba azɔ̌watɔ́...",
+navHome: "Xɔ̀", navAccount: "Akɔntá", loadingPros: "Azɔ̌watɔ́ lɛ ɖò yìyì wɛ...",
+emptyPros: "Azɔ̌watɔ́ ɖebǔ ɖò akpá élɔ́ jí ǎ.",
+viewBtn: "👁️ Kpɔ́n", copyBtn: "🔗 Má", copiedMsg: "✅ E sɔ́!", closeBtn: "Sú",
+modalCountry: "🌍 Tò:", modalCity: "📍 Fíɛ:", modalDescLabel: "📄 Tinmɛ bǐ:",
+modalPhone: "📞 Alokan:", modalWhatsapp: "💬 WhatsApp:",
+waBtn: "💬 Ɖɔ̀ xó ɖò WhatsApp jí", callBtn: "📞 Ylɔ́ tlɔ́lɔ́",
+unlockBtn: "🔒 Kpɔ́n alokan (Sun 4 - 2 000 FCFA)",
+prevPage: "◀ Wayi (-14)", nextPage: "Bɔ̀ɖé (+14) ▶", loadMoreCat: "Kpɔ́n hú mɔ̌ (+14)",
+pageInfo: "Wě {page}/{pages} • {shown} ɖò fíɛ (14)",
+officialAnnouncement: "⚡ Gbeɖéɖé",
+welcomeText: "Wɛkɛ ɖò DAKPROÉLITE!",
+navAndHelp: "Alɔgɔ", quickSupport: "Alɔgɔ", helpCenter: "Alɔgɔ Tɛnmɛ",
+myAccount: "Akɔntá", rulesAndLegal: "Sɛ́n",
+internalRules: "Sɛ́n Xó", privacyPolicy: "Nǔ Gudo",
+earnMoney: "Ba Akuɛ", ambassadorProgram: "Ambassadeur", becomeSeller: "🛍️ Zɔ̌watɔ́",
+loginAlert: "Bɔ̀ byɔ́ akɔntá towe mɛ cobo kpɔ́n alokan.",
+paymentPrompt: "2 000 FCFA wɛ è nɔ sú nú sun 4. A jló na yì à?",
+paymentSuccess: "🎉 Akɔ́ sú! Sun 4 tɔn ko bɛ́.",
+paymentCanceled: "E gbɛ́ akɔ́.", paymentFailed: "E ma ɖò dɔ̌n ǎ."
 }
 };
 
+const langTargetMap = { fr: "fr", en: "en", es: "es", zh: "zh-CN", bn: "bn", yo: "yo", fon: "fr" };
 let currentLang = localStorage.getItem("dakpro_lang") || "fr";
+if (!translations[currentLang]) currentLang = "fr";
 
-function setLanguage(lang) {
-  if(!translations[lang]) lang = "fr";
+const dynamicTranslationCache = new Map();
+async function translateText(text, lang){
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean || !lang || lang === "fr" || lang === "fon") return clean;
+  const tl = langTargetMap[lang] || lang;
+  const key = `${tl}::${clean}`;
+  if (dynamicTranslationCache.has(key)) return dynamicTranslationCache.get(key);
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(clean)}`;
+    const res = await fetch(url);
+    if (!res.ok) return clean;
+    const data = await res.json();
+    const out = Array.isArray(data?.[0]) ? data[0].map(p => p?.[0] || "").join("").trim() : clean;
+    const result = out || clean;
+    dynamicTranslationCache.set(key, result);
+    return result;
+  } catch (_) {
+    return clean;
+  }
+}
+
+function escapeHTML(value){
+  return String(value ?? "")
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;")
+    .replace(/'/g,"&#039;");
+}
+function escapeAttribute(value){ return escapeHTML(value); }
+
+function getItemImages(item){
+  const imgs = [];
+  if (Array.isArray(item?.images)) imgs.push(...item.images);
+  if (Array.isArray(item?.variantes)) {
+    item.variantes.forEach(v => {
+      if (typeof v === "string") imgs.push(v);
+      else if (v && typeof v === "object") imgs.push(v.r2Key || v.imageUrl || v.image || v.url || "");
+    });
+  }
+  [item?.imageUrl, item?.image, item?.photoUrl, item?.photo, item?.r2Key].forEach(u => {
+    if (u) imgs.unshift(u);
+  });
+  const resolved = imgs
+    .map(u => resolveR2Url(String(u || "").trim()))
+    .filter(u => u && !/\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(u));
+  const unique = [...new Set(resolved)];
+  return unique.length ? unique : [LOGO_URL];
+}
+
+function normalizeMetierItem(id, item){
+  const r2Folder = `${R2_METIERS_PREFIX}${id}`;
+  const rawVideo = String(item?.videoUrl || item?.video || item?.videoR2Key || "").trim();
+  const videoUrl = rawVideo ? resolveR2Url(rawVideo) : "";
+  const images = getItemImages(item);
+  const imageUrl = images[0] || LOGO_URL;
+  return {
+    id,
+    ...item,
+    categorie: getMetierCategory(item) || "Artisan",
+    stockage: "r2",
+    r2Key: item?.r2Key || `${r2Folder}/media`,
+    texteR2Key: item?.texteR2Key || `${r2Folder}/contenu.txt`,
+    images,
+    image: imageUrl,
+    imageUrl,
+    video: videoUrl,
+    videoUrl
+  };
+}
+
+function syncR2Categories(items, explicitCats){
+  const seen = new Set();
+  const ordered = [];
+  const add = c => {
+    const clean = String(c || "").trim();
+    if (!clean) return;
+    const k = normalizeCatKey(clean);
+    if (!seen.has(k)) { seen.add(k); ordered.push(clean); }
+  };
+
+  if (Array.isArray(explicitCats)) {
+    explicitCats.forEach(c => {
+      if (typeof c === "string") add(c);
+      else if (c && typeof c === "object" && c.actif !== false) add(c.nom || c.name || c.categorie || "");
+    });
+  }
+
+  const counts = new Map();
+  const labels = new Map();
+  for (const m of (items || [])) {
+    const cat = getMetierCategory(m);
+    if (!cat) continue;
+    const k = normalizeCatKey(cat);
+    counts.set(k, (counts.get(k) || 0) + 1);
+    if (!labels.has(k)) labels.set(k, cat);
+  }
+  Array.from(counts.entries())
+    .sort((a,b) => b[1] - a[1] || labels.get(a[0]).localeCompare(labels.get(b[0]), "fr"))
+    .forEach(([k]) => add(labels.get(k)));
+
+  if (ordered.length) {
+    r2MetierCategories = ordered;
+    try { localStorage.setItem(METIERS_CATS_CACHE_KEY, JSON.stringify(ordered)); } catch (_) {}
+  }
+}
+
+function saveMetiersCache(list){
+  try {
+    const compact = (list || []).slice(0, 120).map(m => ({
+      id: m.id,
+      nom: m.nom,
+      titre: m.titre,
+      categorie: m.categorie,
+      pays: m.pays,
+      country: m.country,
+      quartier: m.quartier,
+      ville: m.ville,
+      departement: m.departement,
+      description: String(m.description || "").slice(0, 400),
+      apercuTexte: String(m.apercuTexte || "").slice(0, 200),
+      texteUrl: m.texteUrl || "",
+      images: (m.images || []).slice(0, 4),
+      imageUrl: m.imageUrl || LOGO_URL,
+      videoUrl: m.videoUrl || "",
+      telephone: m.telephone || "",
+      whatsapp: m.whatsapp || "",
+      actif: m.actif !== false
+    }));
+    localStorage.setItem(METIERS_CACHE_KEY, JSON.stringify(compact));
+  } catch (_) {}
+}
+
+function getCategoriesList(){
+  const list = [];
+  const seen = new Set();
+  const add = c => {
+    const clean = String(c || "").trim();
+    if (!clean) return;
+    const k = normalizeCatKey(clean);
+    if (!seen.has(k)) { seen.add(k); list.push(clean); }
+  };
+  r2MetierCategories.forEach(add);
+  window.allMetiersData.forEach(m => add(getMetierCategory(m)));
+  rtdbMetierCategories.forEach(add);
+  return list;
+}
+
+function applyAnnouncement(data){
+  const title = document.getElementById("fayaBuzzTitle");
+  const text = document.getElementById("fayaBuzzText");
+  if (!title || !text) return;
+  const fallbackTitle = translations[currentLang]?.officialAnnouncement || "⚡ Annonce Officielle";
+  const fallbackText = translations[currentLang]?.welcomeText || "Bienvenue sur DAKPROÉLITE !";
+  if (!data || data.actif === false) {
+    title.textContent = fallbackTitle;
+    text.textContent = fallbackText;
+    return;
+  }
+  const rawTitle = (currentLang !== "fr" && data["titre_" + currentLang]) || data.titre || data.title || data.nom || "";
+  const rawText = (currentLang !== "fr" && (data["texte_" + currentLang] || data["description_" + currentLang])) || data.texte || data.text || data.description || "";
+  title.textContent = String(rawTitle || fallbackTitle).trim();
+  text.textContent = String(rawText || fallbackText).trim();
+}
+
+function loadAnnouncement(){
+  if (!initFirebaseApp() || !db) return;
+  db.ref("annonces/faya_buzz").once("value").then(snapshot => {
+    announcementDataCache = snapshot.val();
+    applyAnnouncement(announcementDataCache);
+  }).catch(() => {});
+}
+
+function setLanguage(lang){
+  if (!translations[lang]) lang = "fr";
   currentLang = lang;
-  localStorage.setItem("dakpro_lang", lang);
+  try { localStorage.setItem("dakpro_lang", lang); } catch (_) {}
 
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const key = el.getAttribute("data-i18n");
-    if(translations[lang] && translations[lang][key]) el.textContent = translations[lang][key];
+    if (translations[lang][key]) el.textContent = translations[lang][key];
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    if (translations[lang][key]) el.placeholder = translations[lang][key];
   });
 
   const langLabel = document.getElementById("currentLangLabel");
-  if(langLabel && translations[lang]) langLabel.textContent = translations[lang].name;
+  if (langLabel) langLabel.textContent = translations[lang].name;
+
+  if (announcementDataCache) applyAnnouncement(announcementDataCache);
 
   buildCategories();
   filterMetiers();
@@ -305,158 +856,247 @@ function setLanguage(lang) {
 document.addEventListener("DOMContentLoaded", () => {
   const mainBtn = document.getElementById("langMainBtn");
   const menu = document.getElementById("langMenu");
-
-  mainBtn?.addEventListener("click", (e) => { e.stopPropagation(); menu.classList.toggle("show"); });
-  document.addEventListener("click", () => { menu?.classList.remove("show"); });
-
+  mainBtn?.addEventListener("click", e => { e.stopPropagation(); menu?.classList.toggle("show"); });
+  document.addEventListener("click", () => menu?.classList.remove("show"));
   document.querySelectorAll(".lang-option").forEach(btn => {
     btn.addEventListener("click", () => { setLanguage(btn.dataset.lang); menu?.classList.remove("show"); });
   });
 
   setLanguage(currentLang);
-  
-  if(window.allMetiersData.length > 0){
-    buildCategories();
-    filterMetiers();
-  }
+  loadMetiers();
+  loadAnnouncement();
 });
 
-auth.onAuthStateChanged(user => { currentUser = user; });
-
-function normalizeMetierItem(id, item) {
-  const r2Folder = `${R2_METIERS_PREFIX}${id}`;
-  const videoUrl = item.videoUrl || item.video || "";
-  const imageUrl = (item.images && item.images.length > 0 ? item.images[0] : "") ||
-    item.imageUrl || item.image ||
-    "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
-  return {
-    id,
-    ...item,
-    stockage: item.stockage || "r2",
-    r2Bucket: item.r2Bucket || R2_BUCKET,
-    r2Endpoint: item.r2Endpoint || R2_ENDPOINT,
-    r2Key: item.r2Key || `${r2Folder}/media`,
-    texteR2Key: item.texteR2Key || `${r2Folder}/contenu.txt`,
-    image: imageUrl,
-    imageUrl,
-    video: videoUrl,
-    videoUrl
-  };
+async function fetchMetiersFromR2(){
+  try {
+    const bust = Math.floor(Date.now() / 300000);
+    const resp = await fetch(`${R2_METIERS_INDEX_URL}?t=${bust}`, { cache: "no-store" });
+    if (!resp.ok) return null;
+    const json = await resp.json();
+    const rawItems = json?.items || json?.metiers || json;
+    const explicitCats = json?.categories || json?.cats || [];
+    let entries = [];
+    if (Array.isArray(rawItems)) {
+      entries = rawItems.map((it, i) => [it?.id || String(i), it]);
+    } else if (rawItems && typeof rawItems === "object") {
+      entries = Object.entries(rawItems);
+    }
+    const items = entries
+      .map(([id, it]) => (it && typeof it === "object" && it.actif !== false) ? normalizeMetierItem(id, it) : null)
+      .filter(Boolean);
+    syncR2Categories(items, explicitCats);
+    return items;
+  } catch (_) {
+    return null;
+  }
 }
 
-function loadMetiers() {
-  const localData = localStorage.getItem("dakpro_cached_metiers");
-  if (localData) {
-    try {
-      window.allMetiersData = JSON.parse(localData);
+async function fetchRtdbCategoriesOnce(){
+  if (rtdbMetiersCatsFetched) return;
+  rtdbMetiersCatsFetched = true;
+  if (!initFirebaseApp() || !db) return;
+  try {
+    const snap = await db.ref("categories_metiers").limitToLast(80).once("value");
+    const val = snap.val();
+    const names = [];
+    if (Array.isArray(val)) val.forEach(x => { if (typeof x === "string") names.push(x); else if (x?.nom) names.push(x.nom); });
+    else if (val && typeof val === "object") Object.values(val).forEach(x => { if (typeof x === "string") names.push(x); else if (x?.nom) names.push(x.nom); });
+    if (names.length) {
+      rtdbMetierCategories = [...new Set(names.map(s => String(s).trim()).filter(Boolean))];
+      try { localStorage.setItem(RTDB_METIERS_CATS_KEY, JSON.stringify(rtdbMetierCategories)); } catch (_) {}
       buildCategories();
-      filterMetiers();
-    } catch(e) {}
+    }
+  } catch (_) {}
+}
+
+async function loadMetiers(){
+  if (window.allMetiersData.length) {
+    buildCategories();
+    filterMetiers();
   }
 
-  db.ref("metiers_publications").once("value").then(snapshot => {
-    const data = snapshot.val();
-    if(!data){ loadFallbackPublications(); return; }
-
-    window.allMetiersData = Object.entries(data)
-      .map(([id, item]) => normalizeMetierItem(id, item))
-      .filter(item => item && item.actif !== false);
-
-    localStorage.setItem("dakpro_cached_metiers", JSON.stringify(window.allMetiersData));
+  const r2Items = await fetchMetiersFromR2();
+  if (r2Items && r2Items.length) {
+    r2MetiersLoaded = true;
+    window.allMetiersData = r2Items;
+    saveMetiersCache(r2Items);
     buildCategories();
     filterMetiers();
-  }).catch(error => {
-    console.error("Erreur Firebase:", error);
-    loadFallbackPublications();
-  });
+    return;
+  }
+
+  if (!initFirebaseApp() || !db) return;
+  fetchRtdbCategoriesOnce();
+  await loadCategoryFromRtdb(currentCat || "", CATEGORY_MAX_DISPLAY);
 }
 
-function loadFallbackPublications() {
-  db.ref("publications").once("value").then(snapshot => {
-    const data = snapshot.val();
-    if(!data){ renderList([]); return; }
+async function loadCategoryFromRtdb(catName, limit){
+  if (!initFirebaseApp() || !db) return;
+  const key = normalizeCatKey(catName);
+  if (key && categoryRtdbExhausted.has(key)) return;
+  const fetchLimit = Math.min(limit || CATEGORY_MAX_DISPLAY, 42);
+  categoryRtdbLimits.set(key, fetchLimit);
 
-    window.allMetiersData = Object.entries(data)
-      .map(([id, item]) => normalizeMetierItem(id, item))
-      .filter(item => item && item.actif !== false);
+  try {
+    let snap;
+    if (catName) {
+      snap = await db.ref("metiers_publications")
+        .orderByChild("categorie")
+        .equalTo(catName)
+        .limitToLast(fetchLimit)
+        .once("value");
+    } else {
+      snap = await db.ref("metiers_publications")
+        .limitToLast(CATEGORY_MAX_DISPLAY)
+        .once("value");
+    }
+    const data = snap.val();
+    if (!data || typeof data !== "object") {
+      if (key) categoryRtdbExhausted.add(key);
+      filterMetiers();
+      return;
+    }
+    const entries = Object.entries(data);
+    if (entries.length < fetchLimit && key) categoryRtdbExhausted.add(key);
 
-    localStorage.setItem("dakpro_cached_metiers", JSON.stringify(window.allMetiersData));
+    const byId = new Map(window.allMetiersData.map(m => [String(m.id), m]));
+    for (const [id, item] of entries) {
+      if (item && typeof item === "object" && item.actif !== false) {
+        const norm = normalizeMetierItem(id, item);
+        byId.set(String(id), { ...(byId.get(String(id)) || {}), ...norm });
+      }
+    }
+    window.allMetiersData = Array.from(byId.values());
+    syncR2Categories(window.allMetiersData, []);
+    saveMetiersCache(window.allMetiersData);
     buildCategories();
     filterMetiers();
-  });
+  } catch (err) {
+    console.warn("Repli RTDB métiers :", err);
+  }
 }
 
 function buildCategories(){
-  const uniqueCats = [...new Set(window.allMetiersData.map(p => p.categorie).filter(Boolean))];
-  const t = translations[currentLang] || translations['fr'];
-  const categories = [t.allCategory, ...uniqueCats];
+  const categories = getCategoriesList();
   const menu = document.getElementById("catMenu");
-  if(!menu) return;
+  if (!menu) return;
 
-  if(!categories.includes(currentCat)){ currentCat = t.allCategory; }
+  if (!categories.length) {
+    menu.innerHTML = "";
+    return;
+  }
 
-  menu.innerHTML = categories.map(cat => `
-    <button type="button" class="cat-btn ${cat === currentCat ? "active" : ""}" data-cat="${escapeAttribute(cat)}">${escapeHTML(cat)}</button>
-  `).join("");
+  if (!currentCat || !categories.some(c => normalizeCatKey(c) === normalizeCatKey(currentCat))) {
+    currentCat = categories[0];
+  }
+
+  const counts = new Map();
+  for (const m of window.allMetiersData) {
+    const k = normalizeCatKey(getMetierCategory(m));
+    if (k) counts.set(k, (counts.get(k) || 0) + 1);
+  }
+
+  const seq = ++renderSeq;
+  menu.innerHTML = categories.map(cat => {
+    const active = normalizeCatKey(cat) === normalizeCatKey(currentCat) ? "active" : "";
+    const total = counts.get(normalizeCatKey(cat)) || 0;
+    const badge = total ? `<span class="cat-count">${total}</span>` : "";
+    return `<button type="button" class="cat-btn ${active}" data-cat="${escapeAttribute(cat)}">${escapeHTML(cat)}${badge}</button>`;
+  }).join("");
 
   menu.querySelectorAll(".cat-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       currentCat = btn.dataset.cat;
+      currentPage = 0;
       menu.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       filterMetiers();
+      if (!r2MetiersLoaded) {
+        const key = normalizeCatKey(currentCat);
+        const existing = window.allMetiersData.filter(m => normalizeCatKey(getMetierCategory(m)) === key).length;
+        if (existing < CATEGORY_MAX_DISPLAY && !categoryRtdbExhausted.has(key)) {
+          await loadCategoryFromRtdb(currentCat, CATEGORY_MAX_DISPLAY);
+        }
+      }
     });
   });
+
+  if (currentLang !== "fr" && currentLang !== "fon") {
+    menu.querySelectorAll(".cat-btn").forEach(async btn => {
+      const raw = btn.dataset.cat || "";
+      const tr = await translateText(raw, currentLang);
+      if (seq !== renderSeq || !tr) return;
+      const span = btn.querySelector(".cat-count");
+      btn.textContent = tr;
+      if (span) btn.appendChild(span);
+    });
+  }
 }
 
-document.getElementById("searchBar")?.addEventListener("input", filterMetiers);
+document.getElementById("searchBar")?.addEventListener("input", () => {
+  currentPage = 0;
+  filterMetiers();
+});
 
 function getFilteredMetiers(){
   const q = (document.getElementById("searchBar")?.value || "").toLowerCase().trim();
-  const t = translations[currentLang] || translations['fr'];
+  const catKey = normalizeCatKey(currentCat);
   return window.allMetiersData.filter(item => {
     const name = String(item.nom || item.titre || "").toLowerCase();
-    const desc = String(item.description || "").toLowerCase();
-    const cat = String(item.categorie || "");
+    const desc = String(item.description || item.apercuTexte || "").toLowerCase();
+    const cat = normalizeCatKey(getMetierCategory(item));
     const ville = String(item.ville || item.quartier || item.departement || "").toLowerCase();
-
-    const matchCat = currentCat === t.allCategory || cat === currentCat;
-    const matchQuery = !q || name.includes(q) || desc.includes(q) || cat.toLowerCase().includes(q) || ville.includes(q);
+    const matchCat = !catKey || cat === catKey;
+    const matchQuery = !q || name.includes(q) || desc.includes(q) || cat.includes(q) || ville.includes(q);
     return matchCat && matchQuery;
   });
 }
 
-function filterMetiers(){ renderList(getFilteredMetiers()); }
+function filterMetiers(){
+  const filtered = getFilteredMetiers();
+  const totalPages = Math.max(1, Math.ceil(filtered.length / CATEGORY_MAX_DISPLAY));
+  if (currentPage >= totalPages) currentPage = totalPages - 1;
+  if (currentPage < 0) currentPage = 0;
+  const start = currentPage * CATEGORY_MAX_DISPLAY;
+  const pageItems = filtered.slice(start, start + CATEGORY_MAX_DISPLAY);
+  renderList(pageItems, filtered.length, totalPages);
+}
 
-function renderList(list){
+function renderList(list, totalAvailable = 0, totalPages = 1){
   const container = document.getElementById("products");
-  if(!container) return;
-  const t = translations[currentLang] || translations['fr'];
+  const pagBar = document.getElementById("paginationBar");
+  const pagInfo = document.getElementById("paginationInfo");
+  const btnPrev = document.getElementById("btnPrevPage");
+  const btnNext = document.getElementById("btnNextPage");
+  const btnMore = document.getElementById("btnLoadMoreCat");
+  if (!container) return;
 
-  if(!Array.isArray(list) || list.length === 0){
-    container.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:#64748b; font-size:12px; padding:30px;">Aucun professionnel disponible.</div>`;
+  const t = translations[currentLang] || translations.fr;
+  const seq = ++renderSeq;
+
+  if (!Array.isArray(list) || list.length === 0) {
+    container.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:#64748b; font-size:12px; padding:30px;">${escapeHTML(t.emptyPros)}</div>`;
+    if (pagBar) pagBar.style.display = "none";
     return;
   }
 
-  const uid = auth.currentUser?.uid || "";
+  const uid = auth?.currentUser?.uid || "";
   container.innerHTML = list.map(item => {
     const id = encodeURIComponent(item.id || "");
-    const siteBase = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, '');
-    const affLink = `${siteBase}/metiers.html?id=${id}${uid ? "&ref="+uid : ""}`;
+    const siteBase = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, "");
+    const affLink = `${siteBase}/metiers.html?id=${id}${uid ? "&ref=" + uid : ""}`;
     const videoSrc = item.videoUrl || item.video || "";
-    const img = (item.images && item.images.length > 0 ? item.images[0] : "") ||
-      item.imageUrl || item.image ||
-      "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
+    const img = (item.images && item.images[0]) || item.imageUrl || item.image || LOGO_URL;
 
     const nomAtelier = item.nom || item.titre || "Atelier Professionnel";
-    const metierCat = item.categorie || "Artisan";
+    const metierCat = getMetierCategory(item) || "Artisan";
     const lieuArray = [item.quartier, item.ville, item.departement, item.pays || item.country].filter(Boolean);
     const lieuTexte = lieuArray.length > 0 ? lieuArray.join(", ") : "Localisation non spécifiée";
     const apercu = item.description || item.apercuTexte || "Service certifié DAKPROÉLITE.";
 
     const mediaHtml = videoSrc
-      ? `<video src="${escapeAttribute(videoSrc)}" muted playsinline preload="metadata"></video>`
-      : `<img src="${escapeAttribute(img)}" alt="${escapeAttribute(nomAtelier)}" loading="lazy" decoding="async">`;
+      ? `<video src="${escapeAttribute(videoSrc)}" poster="${escapeAttribute(img)}" muted playsinline preload="metadata"></video>`
+      : `<img src="${escapeAttribute(img)}" alt="${escapeAttribute(nomAtelier)}" loading="lazy" decoding="async" onerror="this.src='${LOGO_URL}'">`;
 
     return `
       <article class="card">
@@ -464,10 +1104,10 @@ function renderList(list){
           ${mediaHtml}
         </div>
         <div class="card-body-content">
-          <div><span class="tag-express">🛠️ ${escapeHTML(metierCat)}</span></div>
-          <h3>${escapeHTML(nomAtelier)}</h3>
-          <div class="card-location">📍 ${escapeHTML(lieuTexte)}</div>
-          <div class="description-apercu">${escapeHTML(apercu)}</div>
+          <div><span class="tag-express" data-raw-tag="${escapeAttribute(metierCat)}">🛠️ ${escapeHTML(metierCat)}</span></div>
+          <h3 data-raw-title="${escapeAttribute(nomAtelier)}">${escapeHTML(nomAtelier)}</h3>
+          <div class="card-location" data-raw-loc="${escapeAttribute(lieuTexte)}">📍 ${escapeHTML(lieuTexte)}</div>
+          <div class="description-apercu" data-raw-desc="${escapeAttribute(apercu)}">${escapeHTML(apercu)}</div>
         </div>
         <div class="card-actions-row">
           <button type="button" class="btn-action btn-view btn-inspect" data-id="${escapeAttribute(item.id || "")}">${t.viewBtn}</button>
@@ -478,7 +1118,7 @@ function renderList(list){
   }).join("");
 
   container.querySelectorAll(".btn-inspect").forEach(btn => {
-    btn.addEventListener("click", () => { ouvrirFicheProfil(btn.dataset.id); });
+    btn.addEventListener("click", () => ouvrirFicheProfil(btn.dataset.id));
   });
 
   container.querySelectorAll(".btn-copy").forEach(btn => {
@@ -487,24 +1127,74 @@ function renderList(list){
         await navigator.clipboard.writeText(btn.dataset.aff);
         const old = btn.textContent;
         btn.textContent = t.copiedMsg;
-        setTimeout(() => btn.textContent = old, 1500);
-      } catch(e) { console.error("Erreur copie", e); }
+        setTimeout(() => { btn.textContent = old; }, 1500);
+      } catch (e) { console.error("Erreur copie", e); }
     });
   });
+
+  if (pagBar && pagInfo && btnPrev && btnNext && btnMore) {
+    const key = normalizeCatKey(currentCat);
+    const hasMoreRtdb = !r2MetiersLoaded && !categoryRtdbExhausted.has(key) && totalAvailable >= CATEGORY_MAX_DISPLAY;
+    pagBar.style.display = "flex";
+    pagInfo.textContent = t.pageInfo
+      .replace("{page}", String(currentPage + 1))
+      .replace("{pages}", String(totalPages))
+      .replace("{shown}", String(list.length));
+
+    btnPrev.disabled = currentPage <= 0;
+    btnPrev.onclick = () => {
+      if (currentPage > 0) {
+        currentPage -= 1;
+        filterMetiers();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    };
+
+    btnNext.disabled = currentPage >= totalPages - 1;
+    btnNext.onclick = () => {
+      if (currentPage < totalPages - 1) {
+        currentPage += 1;
+        filterMetiers();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    };
+
+    btnMore.style.display = hasMoreRtdb ? "inline-block" : "none";
+    btnMore.onclick = async () => {
+      btnMore.disabled = true;
+      const curLimit = categoryRtdbLimits.get(key) || CATEGORY_MAX_DISPLAY;
+      await loadCategoryFromRtdb(currentCat, curLimit + CATEGORY_MAX_DISPLAY);
+      btnMore.disabled = false;
+    };
+  }
+
+  if (currentLang !== "fr" && currentLang !== "fon") {
+    container.querySelectorAll("[data-raw-tag]").forEach(async el => {
+      const tr = await translateText(el.dataset.rawTag, currentLang);
+      if (seq === renderSeq && tr) el.textContent = `🛠️ ${tr}`;
+    });
+    container.querySelectorAll("[data-raw-title]").forEach(async el => {
+      const tr = await translateText(el.dataset.rawTitle, currentLang);
+      if (seq === renderSeq && tr) el.textContent = tr;
+    });
+    container.querySelectorAll("[data-raw-loc]").forEach(async el => {
+      const tr = await translateText(el.dataset.rawLoc, currentLang);
+      if (seq === renderSeq && tr) el.textContent = `📍 ${tr}`;
+    });
+    container.querySelectorAll("[data-raw-desc]").forEach(async el => {
+      const tr = await translateText(el.dataset.rawDesc, currentLang);
+      if (seq === renderSeq && tr) el.textContent = tr;
+    });
+  }
 }
 
-function escapeHTML(value){ return String(value ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;"); }
-function escapeAttribute(value){ return escapeHTML(value); }
-
-async function ouvrirFicheProfil(metierId) {
+async function ouvrirFicheProfil(metierId){
   const metier = window.allMetiersData.find(m => String(m.id) === String(metierId));
   if (!metier) return;
 
-  const t = translations[currentLang] || translations['fr'];
+  const t = translations[currentLang] || translations.fr;
   const videoSrc = metier.videoUrl || metier.video || "";
-  const img = (metier.images && metier.images.length > 0 ? metier.images[0] : "") ||
-    metier.imageUrl || metier.image ||
-    "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
+  const img = (metier.images && metier.images[0]) || itemImageFallback(metier);
 
   const modalImgEl = document.getElementById("modalImg");
   const modalVideoEl = document.getElementById("modalVideo");
@@ -522,34 +1212,50 @@ async function ouvrirFicheProfil(metierId) {
     modalImgEl.style.display = "block";
   }
 
-  document.getElementById("modalName").textContent = metier.nom || metier.titre || "Atelier Professionnel";
-  document.getElementById("modalCategory").textContent = `🛠️ ${metier.categorie || "Artisan"}`;
-  document.getElementById("modalCountryText").textContent = metier.pays || metier.country || "Non spécifié";
-  
-  const lieuComplet = [metier.quartier, metier.ville, metier.departement].filter(Boolean).join(" - ");
-  document.getElementById("modalVille").textContent = lieuComplet || "Non spécifiée";
-  
+  const rawName = metier.nom || metier.titre || "Atelier Professionnel";
+  const rawCat = getMetierCategory(metier) || "Artisan";
+  const rawCountry = metier.pays || metier.country || "Non spécifié";
+  const lieuComplet = [metier.quartier, metier.ville, metier.departement].filter(Boolean).join(" - ") || "Non spécifiée";
+
   let descContent = metier.description || metier.apercuTexte || "";
   if (!descContent && metier.texteUrl) {
     try {
-      const resp = await fetch(metier.texteUrl);
-      if (resp.ok) {
-        descContent = await resp.text();
-      }
+      const resp = await fetch(resolveR2Url(metier.texteUrl));
+      if (resp.ok) descContent = await resp.text();
     } catch (_) {}
   }
-  document.getElementById("modalDescText").textContent = descContent || "Aucune description détaillée fournie.";
+  const rawDesc = descContent || "Aucune description détaillée fournie.";
+
+  document.getElementById("modalName").textContent = rawName;
+  document.getElementById("modalCategory").textContent = `🛠️ ${rawCat}`;
+  document.getElementById("modalCountryText").textContent = rawCountry;
+  document.getElementById("modalVille").textContent = lieuComplet;
+  document.getElementById("modalDescText").textContent = rawDesc;
+
+  if (currentLang !== "fr" && currentLang !== "fon") {
+    const [trName, trCat, trCountry, trLieu, trDesc] = await Promise.all([
+      translateText(rawName, currentLang),
+      translateText(rawCat, currentLang),
+      translateText(rawCountry, currentLang),
+      translateText(lieuComplet, currentLang),
+      translateText(rawDesc, currentLang)
+    ]);
+    document.getElementById("modalName").textContent = trName || rawName;
+    document.getElementById("modalCategory").textContent = `🛠️ ${trCat || rawCat}`;
+    document.getElementById("modalCountryText").textContent = trCountry || rawCountry;
+    document.getElementById("modalVille").textContent = trLieu || lieuComplet;
+    document.getElementById("modalDescText").textContent = trDesc || rawDesc;
+  }
 
   let passValide = false;
-  if (currentUser) {
+  if (currentUser && initFirebaseApp() && db) {
     try {
       const passSnap = await db.ref(`users/${currentUser.uid}/pass_metiers`).once("value");
-      const maintenant = Date.now();
       if (passSnap.exists()) {
         const pass = passSnap.val();
-        if (pass.actif && pass.date_expiration > maintenant) { passValide = true; }
+        if (pass.actif && pass.date_expiration > Date.now()) passValide = true;
       }
-    } catch(e){}
+    } catch (_) {}
   }
 
   const contactSection = document.getElementById("contactInfoSection");
@@ -560,7 +1266,7 @@ async function ouvrirFicheProfil(metierId) {
     document.getElementById("modalWhatsapp").textContent = metier.whatsapp || "Non renseigné";
     contactSection.style.display = "block";
 
-    const numTel = (metier.whatsapp || metier.telephone || "").replace(/[^0-9]/g, '');
+    const numTel = (metier.whatsapp || metier.telephone || "").replace(/[^0-9]/g, "");
     modalActions.innerHTML = `
       <a href="https://wa.me/${numTel}" target="_blank" class="btn-modal-action btn-wa">${t.waBtn}</a>
       <a href="tel:${numTel}" class="btn-modal-action btn-call">${t.callBtn}</a>
@@ -568,67 +1274,67 @@ async function ouvrirFicheProfil(metierId) {
   } else {
     contactSection.style.display = "none";
     modalActions.innerHTML = `
-      <button type="button" class="btn-modal-action btn-unlock" onclick="declencherFedaPay('${metier.id}')">${t.unlockBtn}</button>
+      <button type="button" class="btn-modal-action btn-unlock" onclick="declencherFedaPay('${escapeAttribute(metier.id)}')">${t.unlockBtn}</button>
     `;
   }
 
   document.getElementById("contactModal").style.display = "flex";
 }
 
-window.declencherFedaPay = function(metierId) {
-  const t = translations[currentLang] || translations['fr'];
+function itemImageFallback(metier){
+  return metier?.imageUrl || metier?.image || LOGO_URL;
+}
+
+window.declencherFedaPay = function(metierId){
+  const t = translations[currentLang] || translations.fr;
   if (!currentUser) {
     alert(t.loginAlert);
     window.location.href = "profil-acheteur.html";
     return;
   }
 
-  const confirmPaiement = confirm(t.paymentPrompt);
-  if (!confirmPaiement) return;
+  if (!confirm(t.paymentPrompt)) return;
 
-  let widget = FedaPay.init({
-    public_key: 'pk_live_DUGntocyIWTtfHBOvFpPtq54',
+  const widget = FedaPay.init({
+    public_key: "pk_live_DUGntocyIWTtfHBOvFpPtq54",
     transaction: {
       amount: 2000,
-      description: 'Pass 4 Mois Annuaire Métiers DAKPROÉLITE',
-      currency: { iso: 'XOF' }
+      description: "Pass 4 Mois Annuaire Métiers DAKPROÉLITE",
+      currency: { iso: "XOF" }
     },
     customer: {
-      email: currentUser.email || 'client@dakproelite.com',
-      lastname: currentUser.displayName || 'Acheteur DAKPROÉLITE'
+      email: currentUser.email || "client@dakproelite.com",
+      lastname: currentUser.displayName || "Acheteur DAKPROÉLITE"
     },
-    onComplete: async function(response) {
+    onComplete: async function(response){
       if (response.reason === FedaPay.DIALOG_DISMISSED) { alert(t.paymentCanceled); return; }
-      
-      if (response.status === 'approved' || response.transaction?.status === 'approved') {
+      if (response.status === "approved" || response.transaction?.status === "approved") {
         const duree4Mois = 120 * 24 * 60 * 60 * 1000;
         const now = Date.now();
-        
-        await db.ref(`users/${currentUser.uid}/pass_metiers`).set({
-          actif: true,
-          date_paiement: now,
-          date_expiration: now + duree4Mois,
-          transaction_id: response.transaction?.id || "FEDAPAY_OK"
-        });
-
+        if (initFirebaseApp() && db) {
+          await db.ref(`users/${currentUser.uid}/pass_metiers`).set({
+            actif: true,
+            date_paiement: now,
+            date_expiration: now + duree4Mois,
+            transaction_id: response.transaction?.id || "FEDAPAY_OK"
+          });
+        }
         alert(t.paymentSuccess);
         ouvrirFicheProfil(metierId);
-      } else { alert(t.paymentFailed); }
+      } else {
+        alert(t.paymentFailed);
+      }
     }
   });
 
   widget.open();
 };
 
-window.closeContactModal = function() {
+window.closeContactModal = function(){
   const modalVideoEl = document.getElementById("modalVideo");
-  if (modalVideoEl) {
-    modalVideoEl.pause();
-  }
+  if (modalVideoEl) modalVideoEl.pause();
   document.getElementById("contactModal").style.display = "none";
 };
-
-loadMetiers();
 </script>
 
 </body>
