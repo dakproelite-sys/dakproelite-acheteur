@@ -176,6 +176,10 @@
               <span id="infoMoqBadge" class="hidden text-[11px] font-bold text-amber-300"></span>
             </div>
             <div id="listePaliersApi" class="flex flex-wrap gap-2 text-[11px] text-slate-300"></div>
+            <div id="infoLogistiqueCj" class="hidden text-[11px] text-sky-300 pt-1 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+              <span id="cjTransporteurNom">Transporteur : —</span>
+              <span id="cjDelaiEstime">Délai : —</span>
+            </div>
           </div>
 
           <div id="sectionRessources" class="hidden bg-slate-900/90 rounded-2xl p-4 border border-[#d4af37]/25 space-y-2">
@@ -277,11 +281,11 @@
                 <span id="economieGrosMontant" class="font-extrabold">0 FCFA</span>
               </div>
               <div class="flex items-center justify-between text-slate-300">
-                <span><span data-i18n="shippingFeeLabel">Frais de transport</span> (<span id="detailTarifKg">selon poids</span>) :</span>
+                <span><span data-i18n="shippingFeeLabel">Frais de transport</span> (<span id="detailTarifKg">selon poids</span> • <span id="detailPaysCalcul" class="text-sky-300 font-semibold">BJ</span>) :</span>
                 <span id="fraisTransportCalcul" class="font-bold text-sky-400">0 FCFA</span>
               </div>
               <div class="flex items-center justify-between text-slate-300">
-                <span><span data-i18n="customsFeeLabel">Douane / Dédouanement :</span></span>
+                <span><span data-i18n="customsFeeLabel">Douane / Dédouanement :</span> <span id="detailDouaneMeta" class="text-[10px] text-amber-200/80"></span></span>
                 <span id="fraisDouaneCalcul" class="font-bold text-amber-300">0 FCFA</span>
               </div>
             </div>
@@ -293,9 +297,13 @@
           </div>
 
           <div id="formulaireLivraison" class="space-y-4 pt-2 border-t border-slate-800">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <span data-i18n="deliveryInfoTitle" class="text-xs font-bold uppercase text-slate-300 tracking-wider">Informations de livraison</span>
+              <button type="button" id="btnDetecterLocalisation" onclick="window.detecterLocalisationClient(true)" class="text-[10px] font-bold text-[#d4af37] hover:underline">
+                📍 Détecter ma zone
+              </button>
             </div>
+            <p id="statutLocalisationGeo" class="text-[10px] text-slate-400 -mt-2">Localisation automatique en cours...</p>
             <div>
               <label data-i18n="fullNameLabel" class="block text-[11px] font-bold text-slate-400 mb-1">Nom et Prénom *</label>
               <input type="text" id="clientNom" placeholder="Ex: Jean Marc" class="w-full bg-slate-900 border border-slate-700 focus:border-[#d4af37] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none">
@@ -304,15 +312,34 @@
               <label data-i18n="phoneLabel" class="block text-[11px] font-bold text-slate-400 mb-1">Numéro Téléphone (MoMo / WhatsApp) *</label>
               <input type="tel" id="clientTelephone" placeholder="Ex: +229 01 00 00 00" class="w-full bg-slate-900 border border-slate-700 focus:border-[#d4af37] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none">
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label data-i18n="countryLabel" class="block text-[11px] font-bold text-slate-400 mb-1">Pays *</label>
-                <input type="text" id="clientPays" value="Bénin" oninput="calculerTotal()" class="w-full bg-slate-900 border border-slate-700 focus:border-[#d4af37] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none">
+                <label data-i18n="countryLabel" class="block text-[11px] font-bold text-slate-400 mb-1">Pays (5 continents) *</label>
+                <input type="text" id="clientPays" list="listePaysIso" value="Bénin" oninput="window.onDestinationChange()" onchange="window.onDestinationChange()" class="w-full bg-slate-900 border border-slate-700 focus:border-[#d4af37] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none">
+                <datalist id="listePaysIso">
+                  <!-- Afrique -->
+                  <option value="Bénin"><option value="Togo"><option value="Côte d'Ivoire"><option value="Sénégal"><option value="Burkina Faso"><option value="Mali"><option value="Niger"><option value="Nigeria"><option value="Ghana"><option value="Cameroun"><option value="Gabon"><option value="Congo"><option value="RD Congo"><option value="Maroc"><option value="Algérie"><option value="Tunisie"><option value="Égypte"><option value="Afrique du Sud"><option value="Kenya"><option value="Éthiopie"><option value="Rwanda">
+                  <!-- Europe -->
+                  <option value="France"><option value="Espagne"><option value="Belgique"><option value="Pays-Bas"><option value="Allemagne"><option value="Italie"><option value="Portugal"><option value="Suisse"><option value="Royaume-Uni"><option value="Irlande"><option value="Suède"><option value="Norvège"><option value="Danemark"><option value="Pologne">
+                  <!-- Amérique -->
+                  <option value="États-Unis"><option value="Canada"><option value="Mexique"><option value="Brésil"><option value="Argentine"><option value="Colombie"><option value="Chili"><option value="Pérou"><option value="République dominicaine">
+                  <!-- Asie -->
+                  <option value="Chine"><option value="Japon"><option value="Corée du Sud"><option value="Inde"><option value="Émirats arabes unis"><option value="Arabie saoudite"><option value="Turquie"><option value="Vietnam"><option value="Thaïlande"><option value="Singapour"><option value="Indonésie">
+                  <!-- Océanie -->
+                  <option value="Australie"><option value="Nouvelle-Zélande"><option value="Fidji">
+                </datalist>
               </div>
               <div>
-                <label data-i18n="cityLabel" class="block text-[11px] font-bold text-slate-400 mb-1">Ville *</label>
-                <input type="text" id="clientVille" placeholder="Cotonou" class="w-full bg-slate-900 border border-slate-700 focus:border-[#d4af37] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none">
+                <label class="block text-[11px] font-bold text-slate-400 mb-1">Département / Région / État</label>
+                <select id="clientRegionSelect" onchange="window.onRegionSelectChange()" class="w-full bg-slate-900 border border-slate-700 focus:border-[#d4af37] rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+                  <option value="">— Sélectionner —</option>
+                </select>
               </div>
+            </div>
+            <div>
+              <label data-i18n="cityLabel" class="block text-[11px] font-bold text-slate-400 mb-1">Ville / Région *</label>
+              <input type="text" id="clientVille" list="listeRegionsIso" placeholder="Cotonou / Atlantique" oninput="window.onDestinationChange()" class="w-full bg-slate-900 border border-slate-700 focus:border-[#d4af37] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none">
+              <datalist id="listeRegionsIso"></datalist>
             </div>
             <div>
               <label data-i18n="addressLabel" class="block text-[11px] font-bold text-slate-400 mb-1">Adresse complète *</label>
@@ -423,6 +450,9 @@
 
     const R2_BASE_URL = "https://pub-540cb77467cc4ec1b4a6326433f9bc00.r2.dev";
     const R2_WORKER_BASE = "https://dakpro-upload-signer.dakproelite-f21.workers.dev";
+    // Proxy serveur CJdropshipping (appelle /api2.0/v1/logistic/freightCalculateTip avec cache token CJ)
+    const CJ_FREIGHT_PROXY_URL = window.DAKPRO_CJ_FREIGHT_PROXY || `${R2_WORKER_BASE}/cj/freight`;
+    const USD_TO_XOF_RATE = 600;
     const R2_CATALOG_URL = `${R2_BASE_URL}/catalog/index.json`;
     const R2_CATALOG_TTL_MS = 6 * 60 * 60 * 1000;
     const R2_ITEM_TTL_MS = 24 * 60 * 60 * 1000;
@@ -430,6 +460,292 @@
     const FALLBACK_LOGO = "https://i.postimg.cc/WpSc29mX/file-00000000ca8872438c17222eb828bc0c.png";
     const VARIANT_PAGE_SIZE = 40;
     const SUPPORTED_LANG_CODES = ["fr", "en", "es", "zh", "bn", "yo", "fon"];
+
+    // Tarifs de base par continent (5 continents + Afrique détaillée)
+    const CONTINENT_BASE_TARIFS = {
+      AF: { nom: "Afrique", multTransport: 1.15, tauxDouane: 0.16, fixeDouaneKg: 1150, minDouane: 0, maxTauxDouane: 0.35 },
+      EU: { nom: "Europe", multTransport: 1.35, tauxDouane: 0.19, fixeDouaneKg: 1450, minDouane: 0, maxTauxDouane: 0.35 },
+      AM: { nom: "Amérique", multTransport: 1.45, tauxDouane: 0.15, fixeDouaneKg: 1550, minDouane: 0, maxTauxDouane: 0.35 },
+      AS: { nom: "Asie", multTransport: 1.05, tauxDouane: 0.12, fixeDouaneKg: 900, minDouane: 0, maxTauxDouane: 0.30 },
+      OC: { nom: "Océanie", multTransport: 1.55, tauxDouane: 0.14, fixeDouaneKg: 1700, minDouane: 0, maxTauxDouane: 0.35 }
+    };
+
+    const PAYS_ZONE_TARIFS = {
+      // Afrique (incl. 12 départements du Bénin)
+      BJ: { nom: "Bénin", continent: "AF", multTransport: 1.0, tauxDouane: 0.15, fixeDouaneKg: 1000 },
+      TG: { nom: "Togo", continent: "AF", multTransport: 1.05, tauxDouane: 0.16, fixeDouaneKg: 1100 },
+      CI: { nom: "Côte d'Ivoire", continent: "AF", multTransport: 1.15, tauxDouane: 0.18, fixeDouaneKg: 1200 },
+      SN: { nom: "Sénégal", continent: "AF", multTransport: 1.25, tauxDouane: 0.20, fixeDouaneKg: 1400 },
+      BF: { nom: "Burkina Faso", continent: "AF", multTransport: 1.20, tauxDouane: 0.18, fixeDouaneKg: 1300 },
+      ML: { nom: "Mali", continent: "AF", multTransport: 1.25, tauxDouane: 0.18, fixeDouaneKg: 1300 },
+      NE: { nom: "Niger", continent: "AF", multTransport: 1.25, tauxDouane: 0.18, fixeDouaneKg: 1300 },
+      NG: { nom: "Nigeria", continent: "AF", multTransport: 1.15, tauxDouane: 0.20, fixeDouaneKg: 1300 },
+      GH: { nom: "Ghana", continent: "AF", multTransport: 1.10, tauxDouane: 0.18, fixeDouaneKg: 1200 },
+      CM: { nom: "Cameroun", continent: "AF", multTransport: 1.25, tauxDouane: 0.20, fixeDouaneKg: 1350 },
+      GA: { nom: "Gabon", continent: "AF", multTransport: 1.30, tauxDouane: 0.20, fixeDouaneKg: 1400 },
+      CG: { nom: "Congo", continent: "AF", multTransport: 1.30, tauxDouane: 0.20, fixeDouaneKg: 1400 },
+      CD: { nom: "RD Congo", continent: "AF", multTransport: 1.35, tauxDouane: 0.20, fixeDouaneKg: 1500 },
+      MA: { nom: "Maroc", continent: "AF", multTransport: 1.25, tauxDouane: 0.17, fixeDouaneKg: 1300 },
+      DZ: { nom: "Algérie", continent: "AF", multTransport: 1.30, tauxDouane: 0.18, fixeDouaneKg: 1350 },
+      TN: { nom: "Tunisie", continent: "AF", multTransport: 1.25, tauxDouane: 0.17, fixeDouaneKg: 1300 },
+      EG: { nom: "Égypte", continent: "AF", multTransport: 1.25, tauxDouane: 0.16, fixeDouaneKg: 1250 },
+      ZA: { nom: "Afrique du Sud", continent: "AF", multTransport: 1.35, tauxDouane: 0.15, fixeDouaneKg: 1400 },
+      KE: { nom: "Kenya", continent: "AF", multTransport: 1.30, tauxDouane: 0.18, fixeDouaneKg: 1350 },
+      ET: { nom: "Éthiopie", continent: "AF", multTransport: 1.30, tauxDouane: 0.18, fixeDouaneKg: 1350 },
+      RW: { nom: "Rwanda", continent: "AF", multTransport: 1.30, tauxDouane: 0.17, fixeDouaneKg: 1300 },
+
+      // Europe (incl. Espagne & Pays-Bas)
+      FR: { nom: "France", continent: "EU", multTransport: 1.35, tauxDouane: 0.20, fixeDouaneKg: 1500 },
+      ES: { nom: "Espagne", continent: "EU", multTransport: 1.35, tauxDouane: 0.21, fixeDouaneKg: 1480 },
+      BE: { nom: "Belgique", continent: "EU", multTransport: 1.35, tauxDouane: 0.21, fixeDouaneKg: 1500 },
+      NL: { nom: "Pays-Bas", continent: "EU", multTransport: 1.35, tauxDouane: 0.21, fixeDouaneKg: 1500 },
+      DE: { nom: "Allemagne", continent: "EU", multTransport: 1.35, tauxDouane: 0.19, fixeDouaneKg: 1480 },
+      IT: { nom: "Italie", continent: "EU", multTransport: 1.35, tauxDouane: 0.22, fixeDouaneKg: 1520 },
+      PT: { nom: "Portugal", continent: "EU", multTransport: 1.35, tauxDouane: 0.20, fixeDouaneKg: 1450 },
+      CH: { nom: "Suisse", continent: "EU", multTransport: 1.45, tauxDouane: 0.08, fixeDouaneKg: 1600 },
+      GB: { nom: "Royaume-Uni", continent: "EU", multTransport: 1.40, tauxDouane: 0.20, fixeDouaneKg: 1550 },
+      IE: { nom: "Irlande", continent: "EU", multTransport: 1.40, tauxDouane: 0.21, fixeDouaneKg: 1550 },
+      SE: { nom: "Suède", continent: "EU", multTransport: 1.42, tauxDouane: 0.22, fixeDouaneKg: 1600 },
+      NO: { nom: "Norvège", continent: "EU", multTransport: 1.48, tauxDouane: 0.22, fixeDouaneKg: 1650 },
+      DK: { nom: "Danemark", continent: "EU", multTransport: 1.40, tauxDouane: 0.22, fixeDouaneKg: 1580 },
+      PL: { nom: "Pologne", continent: "EU", multTransport: 1.35, tauxDouane: 0.21, fixeDouaneKg: 1450 },
+
+      // Amérique (Nord, Centrale & Sud)
+      US: { nom: "États-Unis", continent: "AM", multTransport: 1.40, tauxDouane: 0.12, fixeDouaneKg: 1500 },
+      CA: { nom: "Canada", continent: "AM", multTransport: 1.45, tauxDouane: 0.15, fixeDouaneKg: 1600 },
+      MX: { nom: "Mexique", continent: "AM", multTransport: 1.45, tauxDouane: 0.16, fixeDouaneKg: 1500 },
+      BR: { nom: "Brésil", continent: "AM", multTransport: 1.55, tauxDouane: 0.24, fixeDouaneKg: 1850 },
+      AR: { nom: "Argentine", continent: "AM", multTransport: 1.55, tauxDouane: 0.22, fixeDouaneKg: 1800 },
+      CO: { nom: "Colombie", continent: "AM", multTransport: 1.48, tauxDouane: 0.19, fixeDouaneKg: 1600 },
+      CL: { nom: "Chili", continent: "AM", multTransport: 1.50, tauxDouane: 0.19, fixeDouaneKg: 1650 },
+      PE: { nom: "Pérou", continent: "AM", multTransport: 1.50, tauxDouane: 0.18, fixeDouaneKg: 1650 },
+      DO: { nom: "République dominicaine", continent: "AM", multTransport: 1.45, tauxDouane: 0.18, fixeDouaneKg: 1550 },
+
+      // Asie
+      CN: { nom: "Chine", continent: "AS", multTransport: 0.75, tauxDouane: 0.05, fixeDouaneKg: 500 },
+      JP: { nom: "Japon", continent: "AS", multTransport: 1.15, tauxDouane: 0.10, fixeDouaneKg: 950 },
+      KR: { nom: "Corée du Sud", continent: "AS", multTransport: 1.15, tauxDouane: 0.10, fixeDouaneKg: 950 },
+      IN: { nom: "Inde", continent: "AS", multTransport: 1.15, tauxDouane: 0.18, fixeDouaneKg: 1150 },
+      AE: { nom: "Émirats arabes unis", continent: "AS", multTransport: 1.10, tauxDouane: 0.05, fixeDouaneKg: 700 },
+      SA: { nom: "Arabie saoudite", continent: "AS", multTransport: 1.15, tauxDouane: 0.15, fixeDouaneKg: 950 },
+      TR: { nom: "Turquie", continent: "AS", multTransport: 1.25, tauxDouane: 0.18, fixeDouaneKg: 1200 },
+      VN: { nom: "Vietnam", continent: "AS", multTransport: 1.00, tauxDouane: 0.10, fixeDouaneKg: 800 },
+      TH: { nom: "Thaïlande", continent: "AS", multTransport: 1.05, tauxDouane: 0.10, fixeDouaneKg: 850 },
+      SG: { nom: "Singapour", continent: "AS", multTransport: 1.05, tauxDouane: 0.09, fixeDouaneKg: 750 },
+      ID: { nom: "Indonésie", continent: "AS", multTransport: 1.15, tauxDouane: 0.15, fixeDouaneKg: 950 },
+
+      // Océanie
+      AU: { nom: "Australie", continent: "OC", multTransport: 1.50, tauxDouane: 0.12, fixeDouaneKg: 1650 },
+      NZ: { nom: "Nouvelle-Zélande", continent: "OC", multTransport: 1.55, tauxDouane: 0.15, fixeDouaneKg: 1700 },
+      FJ: { nom: "Fidji", continent: "OC", multTransport: 1.60, tauxDouane: 0.15, fixeDouaneKg: 1750 },
+
+      INTL: { nom: "International", continent: "EU", multTransport: 1.35, tauxDouane: 0.18, fixeDouaneKg: 1400 }
+    };
+
+    // Départements / Régions / Provinces par pays (ajustement fin transport & douane)
+    const REGIONS_PAR_PAYS = {
+      BJ: {
+        "Littoral": { multTransport: 0.95, deltaDouane: 0, fixeKg: 850 },
+        "Atlantique": { multTransport: 1.00, deltaDouane: 0, fixeKg: 950 },
+        "Ouémé": { multTransport: 1.02, deltaDouane: 0, fixeKg: 1000 },
+        "Plateau": { multTransport: 1.06, deltaDouane: 0.005, fixeKg: 1050 },
+        "Mono": { multTransport: 1.05, deltaDouane: 0.005, fixeKg: 1050 },
+        "Couffo": { multTransport: 1.08, deltaDouane: 0.005, fixeKg: 1100 },
+        "Zou": { multTransport: 1.10, deltaDouane: 0.01, fixeKg: 1150 },
+        "Collines": { multTransport: 1.14, deltaDouane: 0.01, fixeKg: 1200 },
+        "Borgou": { multTransport: 1.20, deltaDouane: 0.015, fixeKg: 1300 },
+        "Alibori": { multTransport: 1.25, deltaDouane: 0.015, fixeKg: 1350 },
+        "Atacora": { multTransport: 1.24, deltaDouane: 0.015, fixeKg: 1350 },
+        "Donga": { multTransport: 1.22, deltaDouane: 0.015, fixeKg: 1300 }
+      },
+      ES: {
+        "Madrid": { multTransport: 1.00, deltaDouane: 0, fixeKg: 1450 },
+        "Catalogne": { multTransport: 1.00, deltaDouane: 0, fixeKg: 1450 },
+        "Andalousie": { multTransport: 1.04, deltaDouane: 0.005, fixeKg: 1500 },
+        "Valence": { multTransport: 1.02, deltaDouane: 0, fixeKg: 1480 },
+        "Îles Canaries": { multTransport: 1.22, deltaDouane: -0.05, fixeKg: 1350 },
+        "Îles Baléares": { multTransport: 1.15, deltaDouane: 0, fixeKg: 1550 }
+      },
+      NL: {
+        "Noord-Holland": { multTransport: 0.98, deltaDouane: 0, fixeKg: 1450 },
+        "Zuid-Holland": { multTransport: 0.98, deltaDouane: 0, fixeKg: 1450 },
+        "Utrecht": { multTransport: 1.00, deltaDouane: 0, fixeKg: 1500 },
+        "Noord-Brabant": { multTransport: 1.02, deltaDouane: 0, fixeKg: 1520 },
+        "Groningen": { multTransport: 1.06, deltaDouane: 0, fixeKg: 1580 }
+      },
+      FR: {
+        "Île-de-France": { multTransport: 0.98, deltaDouane: 0, fixeKg: 1450 },
+        "Provence-Alpes-Côte d'Azur": { multTransport: 1.03, deltaDouane: 0, fixeKg: 1520 },
+        "Auvergne-Rhône-Alpes": { multTransport: 1.02, deltaDouane: 0, fixeKg: 1500 },
+        "Nouvelle-Aquitaine": { multTransport: 1.04, deltaDouane: 0, fixeKg: 1530 },
+        "DOM-TOM / Outre-mer": { multTransport: 1.35, deltaDouane: -0.04, fixeKg: 1750 }
+      },
+      US: {
+        "New York": { multTransport: 0.98, deltaDouane: 0, fixeKg: 1450 },
+        "California": { multTransport: 1.03, deltaDouane: 0.005, fixeKg: 1550 },
+        "Texas": { multTransport: 1.02, deltaDouane: 0, fixeKg: 1520 },
+        "Florida": { multTransport: 1.00, deltaDouane: 0, fixeKg: 1500 },
+        "Illinois": { multTransport: 1.01, deltaDouane: 0, fixeKg: 1510 }
+      },
+      CA: {
+        "Québec": { multTransport: 1.00, deltaDouane: 0, fixeKg: 1550 },
+        "Ontario": { multTransport: 0.99, deltaDouane: 0, fixeKg: 1550 },
+        "Colombie-Britannique": { multTransport: 1.08, deltaDouane: 0, fixeKg: 1680 },
+        "Alberta": { multTransport: 1.06, deltaDouane: 0, fixeKg: 1650 }
+      },
+      BR: {
+        "São Paulo": { multTransport: 0.98, deltaDouane: 0, fixeKg: 1750 },
+        "Rio de Janeiro": { multTransport: 1.02, deltaDouane: 0, fixeKg: 1820 },
+        "Bahia": { multTransport: 1.12, deltaDouane: 0.01, fixeKg: 1950 },
+        "Amazonas": { multTransport: 1.25, deltaDouane: -0.03, fixeKg: 1700 }
+      },
+      CN: {
+        "Guangdong": { multTransport: 0.85, deltaDouane: 0, fixeKg: 450 },
+        "Zhejiang": { multTransport: 0.90, deltaDouane: 0, fixeKg: 480 },
+        "Shanghai": { multTransport: 0.95, deltaDouane: 0, fixeKg: 500 },
+        "Beijing": { multTransport: 1.02, deltaDouane: 0, fixeKg: 550 }
+      },
+      AU: {
+        "New South Wales": { multTransport: 0.98, deltaDouane: 0, fixeKg: 1600 },
+        "Victoria": { multTransport: 1.00, deltaDouane: 0, fixeKg: 1620 },
+        "Queensland": { multTransport: 1.04, deltaDouane: 0, fixeKg: 1680 },
+        "Western Australia": { multTransport: 1.14, deltaDouane: 0, fixeKg: 1800 }
+      }
+    };
+
+    const PAYS_ALIAS_TO_ISO = {
+      benin: "BJ", bénin: "BJ", bj: "BJ",
+      togo: "TG", tg: "TG",
+      "cote d'ivoire": "CI", "côte d'ivoire": "CI", "ivory coast": "CI", ci: "CI",
+      senegal: "SN", sénégal: "SN", sn: "SN",
+      "burkina faso": "BF", bf: "BF",
+      mali: "ML", ml: "ML",
+      niger: "NE", ne: "NE",
+      nigeria: "NG", ng: "NG",
+      ghana: "GH", gh: "GH",
+      cameroun: "CM", cameroon: "CM", cm: "CM",
+      gabon: "GA", ga: "GA",
+      congo: "CG", cg: "CG",
+      "rd congo": "CD", "r.d. congo": "CD", "dr congo": "CD", drc: "CD", cd: "CD",
+      maroc: "MA", morocco: "MA", ma: "MA",
+      algerie: "DZ", algérie: "DZ", algeria: "DZ", dz: "DZ",
+      tunisie: "TN", tunisia: "TN", tn: "TN",
+      egypte: "EG", égypte: "EG", egypt: "EG", eg: "EG",
+      "afrique du sud": "ZA", "south africa": "ZA", za: "ZA",
+      kenya: "KE", ke: "KE",
+      ethiopie: "ET", éthiopie: "ET", ethiopia: "ET", et: "ET",
+      rwanda: "RW", rw: "RW",
+
+      france: "FR", fr: "FR",
+      espagne: "ES", spain: "ES", espana: "ES", españa: "ES", es: "ES",
+      belgique: "BE", belgium: "BE", be: "BE",
+      "pays-bas": "NL", "pays bas": "NL", netherlands: "NL", holland: "NL", nl: "NL",
+      allemagne: "DE", germany: "DE", de: "DE",
+      italie: "IT", italy: "IT", it: "IT",
+      portugal: "PT", pt: "PT",
+      suisse: "CH", switzerland: "CH", ch: "CH",
+      "royaume-uni": "GB", "united kingdom": "GB", uk: "GB", gb: "GB",
+      irlande: "IE", ireland: "IE", ie: "IE",
+      suede: "SE", suède: "SE", sweden: "SE", se: "SE",
+      norvege: "NO", norvège: "NO", norway: "NO", no: "NO",
+      danemark: "DK", denmark: "DK", dk: "DK",
+      pologne: "PL", poland: "PL", pl: "PL",
+
+      "etats-unis": "US", "états-unis": "US", "united states": "US", usa: "US", us: "US",
+      canada: "CA", ca: "CA",
+      mexique: "MX", mexico: "MX", mx: "MX",
+      bresil: "BR", brésil: "BR", brazil: "BR", br: "BR",
+      argentine: "AR", argentina: "AR", ar: "AR",
+      colombie: "CO", colombia: "CO", co: "CO",
+      chili: "CL", chile: "CL", cl: "CL",
+      perou: "PE", pérou: "PE", peru: "PE", pe: "PE",
+      "republique dominicaine": "DO", "dominican republic": "DO", do: "DO",
+
+      chine: "CN", china: "CN", cn: "CN",
+      japon: "JP", japan: "JP", jp: "JP",
+      "coree du sud": "KR", "corée du sud": "KR", "south korea": "KR", korea: "KR", kr: "KR",
+      inde: "IN", india: "IN", in: "IN",
+      "emirats arabes unis": "AE", "émirats arabes unis": "AE", uae: "AE", dubai: "AE", ae: "AE",
+      "arabie saoudite": "SA", "saudi arabia": "SA", sa: "SA",
+      turquie: "TR", turkey: "TR", tr: "TR",
+      vietnam: "VN", vn: "VN",
+      thailande: "TH", thaïlande: "TH", thailand: "TH", th: "TH",
+      singapour: "SG", singapore: "SG", sg: "SG",
+      indonesie: "ID", indonésie: "ID", indonesia: "ID", id: "ID",
+
+      australie: "AU", australia: "AU", au: "AU",
+      "nouvelle-zelande": "NZ", "nouvelle-zélande": "NZ", "new zealand": "NZ", nz: "NZ",
+      fidji: "FJ", fiji: "FJ", fj: "FJ"
+    };
+
+    function normaliserTexteSansAccent(val) {
+      return String(val || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+    }
+
+    function normaliserCodePaysIso(rawPays) {
+      const s = normaliserTexteSansAccent(rawPays);
+      if (!s) return "BJ";
+      if (PAYS_ALIAS_TO_ISO[s]) return PAYS_ALIAS_TO_ISO[s];
+      const upper = s.toUpperCase();
+      if (PAYS_ZONE_TARIFS[upper]) return upper;
+      return "INTL";
+    }
+
+    function obtenirConfigRegion(codeIso, regionText) {
+      const mapPays = REGIONS_PAR_PAYS[codeIso];
+      if (!mapPays) return { multTransport: 1.0, deltaDouane: 0, fixeKg: null, label: "" };
+      const target = normaliserTexteSansAccent(regionText);
+      if (!target) return { multTransport: 1.0, deltaDouane: 0, fixeKg: null, label: "" };
+
+      for (const [nomReg, cfg] of Object.entries(mapPays)) {
+        const normReg = normaliserTexteSansAccent(nomReg);
+        if (target === normReg || target.includes(normReg) || normReg.includes(target)) {
+          return { ...cfg, label: nomReg };
+        }
+      }
+      return { multTransport: 1.0, deltaDouane: 0, fixeKg: null, label: "" };
+    }
+
+    function synchroniserSelectRegions(codeIso, regionCourante = "") {
+      const select = document.getElementById("clientRegionSelect");
+      const datalist = document.getElementById("listeRegionsIso");
+      const regions = Object.keys(REGIONS_PAR_PAYS[codeIso] || {});
+
+      if (datalist) {
+        datalist.innerHTML = regions.map(r => `<option value="${escapeAttr(r)}">`).join("");
+      }
+      if (!select) return;
+
+      select.innerHTML = `<option value="">— ${regions.length ? "Département / Région" : "Région standard"} —</option>` +
+        regions.map(r => `<option value="${escapeAttr(r)}">${escapeHtml(r)}</option>`).join("");
+
+      if (regionCourante) {
+        const match = regions.find(r => normaliserTexteSansAccent(r) === normaliserTexteSansAccent(regionCourante));
+        if (match) select.value = match;
+      }
+    }
+
+    window.onRegionSelectChange = function() {
+      const select = document.getElementById("clientRegionSelect");
+      const villeInput = document.getElementById("clientVille");
+      const reg = (select?.value || "").trim();
+      if (villeInput && reg) {
+        const actuel = villeInput.value.trim();
+        const parts = actuel.split("/").map(s => s.trim()).filter(Boolean);
+        if (!actuel) {
+          villeInput.value = reg;
+        } else if (parts.length > 1) {
+          villeInput.value = `${parts[0]} / ${reg}`;
+        } else if (normaliserTexteSansAccent(parts[0]) !== normaliserTexteSansAccent(reg)) {
+          villeInput.value = `${parts[0]} / ${reg}`;
+        }
+      }
+      window.onDestinationChange();
+    };
 
     const CURRENCY_CONFIG = {
       fr: { code: "FCFA", rate: 1, decimals: false },
@@ -451,7 +767,7 @@
 
     function formatConvertedAmount(amountFcfa, lang = currentLang) {
       const cfg = CURRENCY_CONFIG[lang] || CURRENCY_CONFIG.fr;
-      const num = Number(amountFcfa) || 0;
+      const num = Number.isFinite(Number(amountFcfa)) ? Math.max(0, Number(amountFcfa)) : 0;
       const converted = num * cfg.rate;
       const formatted = cfg.decimals
         ? converted.toFixed(2)
@@ -615,7 +931,7 @@
         shippingFeeLabel: "Frais de transport", byWeight: "selon poids",
         customsFeeLabel: "Douane / Dédouanement :", completeTotalLabel: "Total Complet :",
         deliveryInfoTitle: "Informations de livraison", fullNameLabel: "Nom et Prénom *",
-        phoneLabel: "Numéro Téléphone (MoMo / WhatsApp) *", countryLabel: "Pays *", cityLabel: "Ville *",
+        phoneLabel: "Numéro Téléphone (MoMo / WhatsApp) *", countryLabel: "Pays (5 continents) *", cityLabel: "Ville / Région *",
         addressLabel: "Adresse complète *",
         paymentMethodsText: "Moyens de paiement acceptés via FedaPay (Mobile Money & Cartes Bancaires)",
         payOnlineBtn: "Payer en ligne (MoMo / Carte - FedaPay)",
@@ -650,7 +966,7 @@
         shippingFeeLabel: "Shipping fee", byWeight: "by weight",
         customsFeeLabel: "Customs / Clearance:", completeTotalLabel: "Complete Total:",
         deliveryInfoTitle: "Delivery information", fullNameLabel: "Full Name *",
-        phoneLabel: "Phone Number (MoMo / WhatsApp) *", countryLabel: "Country *", cityLabel: "City *",
+        phoneLabel: "Phone Number (MoMo / WhatsApp) *", countryLabel: "Country (5 continents) *", cityLabel: "City / Region *",
         addressLabel: "Full address *",
         paymentMethodsText: "Payment methods accepted via FedaPay (Mobile Money & Bank Cards)",
         payOnlineBtn: "Pay online (MoMo / Card - FedaPay)",
@@ -685,7 +1001,7 @@
         shippingFeeLabel: "Envío", byWeight: "según peso",
         customsFeeLabel: "Aduana:", completeTotalLabel: "Total Completo:",
         deliveryInfoTitle: "Información de entrega", fullNameLabel: "Nombre y Apellido *",
-        phoneLabel: "Teléfono (MoMo / WhatsApp) *", countryLabel: "País *", cityLabel: "Ciudad *",
+        phoneLabel: "Teléfono (MoMo / WhatsApp) *", countryLabel: "País (5 continentes) *", cityLabel: "Ciudad / Región *",
         addressLabel: "Dirección completa *",
         paymentMethodsText: "Métodos aceptados vía FedaPay (Mobile Money y Tarjetas)",
         payOnlineBtn: "Pagar en línea (MoMo / Tarjeta - FedaPay)",
@@ -719,7 +1035,7 @@
         shippingFeeLabel: "运费", byWeight: "按重量",
         customsFeeLabel: "清关费：", completeTotalLabel: "合计总额：",
         deliveryInfoTitle: "配送信息", fullNameLabel: "姓名 *",
-        phoneLabel: "电话（MoMo / WhatsApp）*", countryLabel: "国家 *", cityLabel: "城市 *",
+        phoneLabel: "电话（MoMo / WhatsApp）*", countryLabel: "国家 *", cityLabel: "城市 / 地区 *",
         addressLabel: "详细地址 *",
         paymentMethodsText: "支持 FedaPay 移动支付与银行卡",
         payOnlineBtn: "在线支付（MoMo / 银行卡 - FedaPay）",
@@ -753,7 +1069,7 @@
         shippingFeeLabel: "শিপিং ফি", byWeight: "ওজন অনুযায়ী",
         customsFeeLabel: "কাস্টমস:", completeTotalLabel: "সর্বমোট:",
         deliveryInfoTitle: "ডেলিভারি তথ্য", fullNameLabel: "পূর্ণ নাম *",
-        phoneLabel: "ফোন নম্বর *", countryLabel: "দেশ *", cityLabel: "শহর *",
+        phoneLabel: "ফোন নম্বর *", countryLabel: "দেশ *", cityLabel: "শহর / এলাকা *",
         addressLabel: "সম্পূর্ণ ঠিকানা *",
         paymentMethodsText: "FedaPay মোবাইল মানি ও কার্ড গ্রহণযোগ্য",
         payOnlineBtn: "অনলাইনে পেমেন্ট করুন (FedaPay)",
@@ -787,7 +1103,7 @@
         shippingFeeLabel: "Owó ìrìnnà", byWeight: "ní ìbámu pẹ̀lú ìwọ̀n",
         customsFeeLabel: "Àṣà:", completeTotalLabel: "Àpapọ̀ Gbogbo:",
         deliveryInfoTitle: "Ìfitónilétí ìfijiṣẹ́", fullNameLabel: "Orúkọ *",
-        phoneLabel: "Nọ́mbà fóònù *", countryLabel: "Orílẹ̀-èdè *", cityLabel: "Ìlú *",
+        phoneLabel: "Nọ́mbà fóònù *", countryLabel: "Orílẹ̀-èdè *", cityLabel: "Ìlú / Ẹ̀kùn *",
         addressLabel: "Àdírẹ́sì *",
         paymentMethodsText: "FedaPay (MoMo & Káàdì)",
         payOnlineBtn: "Sanwó lórí ayélujára (FedaPay)",
@@ -821,7 +1137,7 @@
         shippingFeeLabel: "Xɔ zɔnlin tɔn", byWeight: "sɔgbe kpɛ́n",
         customsFeeLabel: "Douane:", completeTotalLabel: "Bǐ mlɛ́mlɛ́:",
         deliveryInfoTitle: "Fí e nɔ sɛ́ nǔ yì é", fullNameLabel: "Nyǐkɔ *",
-        phoneLabel: "Alokan *", countryLabel: "Tò *", cityLabel: "Toxɔ *",
+        phoneLabel: "Alokan *", countryLabel: "Tò *", cityLabel: "Toxɔ / Agbà *",
         addressLabel: "Fí nɔ nɔ *",
         paymentMethodsText: "FedaPay (MoMo kpó Katí kpó)",
         payOnlineBtn: "Sú akuɛ (FedaPay)",
@@ -944,14 +1260,223 @@
     window.estConnecte = false;
     window.parrainAffilie = "aucun";
     window.paiementDejaEffectue = false;
+    window.localisationClient = { codeIso: "BJ", continent: "AF", pays: "Bénin", region: "", ville: "Cotonou", source: "defaut" };
+    window.dernierDevisCj = null;
+
     let variantPage = 1;
     let showAllVariantsMode = false;
     let variantFilterQuery = "";
     let paymentModalOpening = false;
     let lastLoadedMediaUrl = "";
+    let cjQuoteTimer = null;
+    let cjQuoteSeq = 0;
+    const cjQuoteCache = new Map();
     const memProductCache = new Map();
     const r2JsonCache = new Map();
     const inFlightR2Requests = new Map();
+
+    function sauvegarderLocalisationClient(loc) {
+      window.localisationClient = { ...window.localisationClient, ...loc };
+      try { localStorage.setItem("dakpro_geo_location", JSON.stringify(window.localisationClient)); } catch (_) {}
+      try { sessionStorage.setItem("dakpro_geo_location", JSON.stringify(window.localisationClient)); } catch (_) {}
+    }
+
+    function detecterContinentParTimezone() {
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+        if (tz.startsWith("Africa/")) return "AF";
+        if (tz.startsWith("Europe/")) return "EU";
+        if (tz.startsWith("America/")) return "AM";
+        if (tz.startsWith("Asia/")) return "AS";
+        if (tz.startsWith("Australia/") || tz.startsWith("Pacific/")) return "OC";
+      } catch (_) {}
+      return "AF";
+    }
+
+    function mettreAJourEtatGeoUI(texte) {
+      const el = document.getElementById("statutLocalisationGeo");
+      if (el && texte) el.textContent = texte;
+      const badgePays = document.getElementById("detailPaysCalcul");
+      const codeIso = window.localisationClient.codeIso || "BJ";
+      const reg = window.localisationClient.region || "";
+      if (badgePays) badgePays.textContent = reg ? `${codeIso}/${reg}` : codeIso;
+    }
+
+    window.detecterLocalisationClient = async function(forceRefresh = false) {
+      const params = new URLSearchParams(window.location.search);
+      const urlCountry = params.get("country") || params.get("pays") || "";
+      const urlRegion = params.get("region") || params.get("city") || "";
+
+      if (urlCountry && !forceRefresh) {
+        const codeIso = normaliserCodePaysIso(urlCountry);
+        const zoneCfg = PAYS_ZONE_TARIFS[codeIso] || PAYS_ZONE_TARIFS.INTL;
+        const nomPays = zoneCfg.nom || urlCountry;
+        sauvegarderLocalisationClient({ codeIso, continent: zoneCfg.continent || "AF", pays: nomPays, region: urlRegion, ville: urlRegion || "Cotonou", source: "url" });
+        document.getElementById("clientPays").value = nomPays;
+        synchroniserSelectRegions(codeIso, urlRegion);
+        if (urlRegion) document.getElementById("clientVille").value = urlRegion;
+        mettreAJourEtatGeoUI(`Zone détectée (lien) : ${nomPays} (${codeIso}) • ${CONTINENT_BASE_TARIFS[zoneCfg.continent]?.nom || ""}`);
+        window.onDestinationChange();
+        return;
+      }
+
+      if (!forceRefresh) {
+        for (const store of [sessionStorage, localStorage]) {
+          try {
+            const raw = store.getItem("dakpro_geo_location");
+            if (raw) {
+              const saved = JSON.parse(raw);
+              if (saved && saved.codeIso) {
+                const zoneCfg = PAYS_ZONE_TARIFS[saved.codeIso] || PAYS_ZONE_TARIFS.INTL;
+                window.localisationClient = { ...saved, continent: saved.continent || zoneCfg.continent || "AF" };
+                if (saved.pays) document.getElementById("clientPays").value = saved.pays;
+                synchroniserSelectRegions(saved.codeIso, saved.region || "");
+                if (saved.ville && !document.getElementById("clientVille").value) {
+                  document.getElementById("clientVille").value = saved.region ? `${saved.ville} / ${saved.region}` : saved.ville;
+                }
+                mettreAJourEtatGeoUI(`Zone active : ${saved.pays} (${saved.codeIso})${saved.region ? " • " + saved.region : ""}`);
+                window.onDestinationChange();
+                return;
+              }
+            }
+          } catch (_) {}
+        }
+      }
+
+      mettreAJourEtatGeoUI("Détection automatique du continent, pays et région...");
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 3500);
+        const res = await fetch("https://ipapi.co/json/", { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          const codeIso = normaliserCodePaysIso(data.country_code || data.country || "BJ");
+          const zoneCfg = PAYS_ZONE_TARIFS[codeIso] || PAYS_ZONE_TARIFS.INTL;
+          const paysNom = zoneCfg.nom || data.country_name || "Bénin";
+          const region = String(data.region || "").trim();
+          const ville = String(data.city || "").trim();
+          sauvegarderLocalisationClient({ codeIso, continent: zoneCfg.continent || "AF", pays: paysNom, region, ville: ville || region || "Cotonou", source: "ip" });
+          document.getElementById("clientPays").value = paysNom;
+          synchroniserSelectRegions(codeIso, region);
+          const villeInput = document.getElementById("clientVille");
+          if (villeInput && (forceRefresh || !villeInput.value.trim())) {
+            villeInput.value = region && ville ? `${ville} / ${region}` : (ville || region || "Cotonou");
+          }
+          mettreAJourEtatGeoUI(`Localisé : ${paysNom} (${codeIso}) • ${CONTINENT_BASE_TARIFS[zoneCfg.continent]?.nom || ""}${region ? " • " + region : ""}`);
+          window.onDestinationChange();
+          return;
+        }
+      } catch (_) {}
+
+      const tzCont = detecterContinentParTimezone();
+      mettreAJourEtatGeoUI(`Zone par défaut : Bénin (BJ) • Fuseau ${CONTINENT_BASE_TARIFS[tzCont]?.nom || "Afrique"} — modifiable.`);
+      synchroniserSelectRegions("BJ", "");
+      window.onDestinationChange();
+    };
+
+    window.onDestinationChange = function() {
+      const paysInput = (document.getElementById("clientPays")?.value || "").trim();
+      const villeRegion = (document.getElementById("clientVille")?.value || "").trim();
+      const selectReg = (document.getElementById("clientRegionSelect")?.value || "").trim();
+      const codeIso = normaliserCodePaysIso(paysInput || "Bénin");
+      const zoneCfg = PAYS_ZONE_TARIFS[codeIso] || PAYS_ZONE_TARIFS.INTL;
+      const parts = villeRegion.split("/").map(s => s.trim()).filter(Boolean);
+      const regionFinal = selectReg || parts[1] || parts[0] || "";
+
+      synchroniserSelectRegions(codeIso, regionFinal);
+
+      sauvegarderLocalisationClient({
+        codeIso,
+        continent: zoneCfg.continent || "AF",
+        pays: paysInput || zoneCfg.nom || "Bénin",
+        ville: parts[0] || "",
+        region: regionFinal,
+        source: "manuel"
+      });
+      const contLabel = CONTINENT_BASE_TARIFS[zoneCfg.continent]?.nom || "International";
+      mettreAJourEtatGeoUI(`Destination : ${window.localisationClient.pays} (${codeIso}) • ${contLabel}${regionFinal ? " • " + regionFinal : ""}`);
+      calculerTotal();
+      planifierDevisCjTempsReel();
+    };
+
+    async function demanderDevisCjTempsReel(calculSnapshot) {
+      const p = window.produitCourant;
+      if (!p || !detecterSourceCj(p)) return;
+
+      const destAreaCode = window.localisationClient.codeIso || normaliserCodePaysIso(document.getElementById("clientPays")?.value);
+      const srcAreaCode = String(p.srcAreaCode || p.warehouseCountryCode || p.paysFournisseurCode || "CN").toUpperCase();
+      const items = (calculSnapshot.articles || []).map(a => ({
+        sku: a.sku || p.sku || p.cjSku || "",
+        vid: a.id || p.vid || p.cjVid || "",
+        skuQuantity: Math.max(1, Number(a.quantite) || 1),
+        skuWeight: Math.max(50, Number(a.poidsGr) || 250)
+      }));
+      const weightGr = Math.max(50, Math.round(calculSnapshot.poidsGr || 250));
+      const cacheKey = `${srcAreaCode}|${destAreaCode}|${weightGr}|${items.map(i => `${i.vid}:${i.skuQuantity}`).join(",")}`;
+
+      if (cjQuoteCache.has(cacheKey)) {
+        appliquerDevisCjUI(cjQuoteCache.get(cacheKey));
+        return;
+      }
+
+      const seq = ++cjQuoteSeq;
+      try {
+        const res = await fetch(CJ_FREIGHT_PROXY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            endpoint: "freightCalculateTip",
+            srcAreaCode,
+            destAreaCode,
+            zip: String(p.zip || ""),
+            productProp: String(p.productProp || p.productProEnSet || "COMMON"),
+            weight: weightGr,
+            wrapWeight: Math.round(weightGr * 1.1),
+            freightTrialSkuList: items
+          })
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        const quote = Array.isArray(json?.data) ? json.data[0] : (json?.data || json);
+        if (!quote || seq !== cjQuoteSeq) return;
+
+        const logisticUsd = Math.max(0, Number(quote.logisticPrice ?? quote.totalPostageFee ?? 0) || 0);
+        const taxesUsd = Math.max(0, Number(quote.taxesFee ?? 0) || 0);
+        const clearanceUsd = Math.max(0, Number(quote.clearanceOperationFee ?? 0) || 0);
+        const normalized = {
+          logisticName: String(quote.logisticName || "CJ Logistics"),
+          logisticAging: String(quote.logisticAging || ""),
+          transportFcfa: Math.round(logisticUsd * USD_TO_XOF_RATE),
+          douaneFcfa: Math.round((taxesUsd + clearanceUsd) * USD_TO_XOF_RATE),
+          hasTaxesFromCj: (taxesUsd + clearanceUsd) > 0
+        };
+        cjQuoteCache.set(cacheKey, normalized);
+        appliquerDevisCjUI(normalized);
+      } catch (_) {}
+    }
+
+    function appliquerDevisCjUI(quote) {
+      window.dernierDevisCj = quote;
+      const bloc = document.getElementById("blocInfosGrossiste");
+      const infoCj = document.getElementById("infoLogistiqueCj");
+      const nomEl = document.getElementById("cjTransporteurNom");
+      const delaiEl = document.getElementById("cjDelaiEstime");
+      if (bloc) bloc.classList.remove("hidden");
+      if (infoCj) infoCj.classList.remove("hidden");
+      if (nomEl) nomEl.textContent = `Transporteur CJ : ${quote.logisticName}`;
+      if (delaiEl) delaiEl.textContent = quote.logisticAging ? `Délai : ${quote.logisticAging} j` : "";
+      calculerTotal(true);
+    }
+
+    function planifierDevisCjTempsReel() {
+      if (!window.produitCourant || !detecterSourceCj(window.produitCourant)) return;
+      clearTimeout(cjQuoteTimer);
+      cjQuoteTimer = setTimeout(() => {
+        const snap = calculerTotal(true);
+        demanderDevisCjTempsReel(snap);
+      }, 350);
+    }
 
     function mettreAJourEtatConnexionUI(user) {
       const badge = document.getElementById('statutConnexionBadge');
@@ -1277,8 +1802,8 @@
       const w = Number(p.largeur || p.width || 0) || 0;
       const h = Number(p.hauteur || p.height || 0) || 0;
       const poidsVolKg = (l > 0 && w > 0 && h > 0) ? ((l * w * h) / 5000) * totalItemsCount : 0;
-      const poidsReelKg = poidsTotalGr / 1000;
-      return { poidsNetGr: poidsTotalGr, poidsReelKg, poidsFacturableKg: Math.max(poidsReelKg, poidsVolKg) };
+      const poidsReelKg = Math.max(0, poidsTotalGr) / 1000;
+      return { poidsNetGr: Math.max(0, poidsTotalGr), poidsReelKg, poidsFacturableKg: Math.max(poidsReelKg, poidsVolKg) };
     }
 
     function rendrePanierVariantes() {
@@ -1319,6 +1844,7 @@
       rendrePanierVariantes();
       rafraichirStyleCartesVariantes();
       calculerTotal();
+      planifierDevisCjTempsReel();
     };
 
     window.ajouterVarianteAuPanier = function(index, event) {
@@ -1341,6 +1867,7 @@
       rendrePanierVariantes();
       rafraichirStyleCartesVariantes();
       calculerTotal();
+      planifierDevisCjTempsReel();
       afficherToast(`${v.nom} (${v.couleurExacte})`);
     };
 
@@ -1358,10 +1885,11 @@
         if (itemPanier) { itemPanier.quantite = prochaineQte; rendrePanierVariantes(); }
       }
       calculerTotal();
+      planifierDevisCjTempsReel();
     };
 
-    window.calculerTotal = function() {
-      if (!window.produitCourant) return { unitaire: 0, sousTotal: 0, transport: 0, douane: 0, total: 0, poidsKg: 0, poidsGr: 0, articles: [], regime: 'detail', economies: 0, isCj: false, moq: 1 };
+    window.calculerTotal = function(skipCjSchedule = false) {
+      if (!window.produitCourant) return { unitaire: 0, sousTotal: 0, transport: 0, douane: 0, total: 0, poidsKg: 0, poidsGr: 0, articles: [], regime: 'detail', economies: 0, isCj: false, moq: 1, codeIso: 'BJ', continent: 'AF' };
       const p = window.produitCourant;
       const moq = extraireMoq(p);
       const isCj = detecterSourceCj(p);
@@ -1387,22 +1915,48 @@
       const paliers = extrairePaliersGros(p, prixBaseRef);
       const { prixUnitaire, regime, palierActif } = resoudrePrixUnitairePalier(paliers, prixBaseRef, totalArticles);
 
-      const sousTotalStandard = lignes.reduce((sum, l) => sum + (l.prix * l.quantite), 0);
-      const sousTotal = paliers.length > 0 ? (prixUnitaire * totalArticles) : sousTotalStandard;
+      const sousTotalStandard = Math.max(0, lignes.reduce((sum, l) => sum + (l.prix * l.quantite), 0));
+      const sousTotal = Math.max(0, paliers.length > 0 ? (prixUnitaire * totalArticles) : sousTotalStandard);
       const economies = Math.max(0, sousTotalStandard - sousTotal);
 
       const poidsTotalGr = lignes.reduce((sum, l) => sum + (l.poidsGr * l.quantite), 0);
       const { poidsNetGr, poidsReelKg, poidsFacturableKg } = calculerPoidsChargeableKg(p, poidsTotalGr, totalArticles);
 
-      const transport = Number(p.fraisTransport ?? p.shippingPrice ?? 0) > 0
-        ? (Number(p.fraisTransport ?? p.shippingPrice) * totalArticles)
-        : Math.max(LOGISTICS_CONFIG.minShippingFee, Math.round(poidsFacturableKg * LOGISTICS_CONFIG.ratePerKgAir));
+      const codeIso = window.localisationClient.codeIso || normaliserCodePaysIso(document.getElementById("clientPays")?.value);
+      const zoneCfg = PAYS_ZONE_TARIFS[codeIso] || PAYS_ZONE_TARIFS.INTL;
+      const contCfg = CONTINENT_BASE_TARIFS[zoneCfg.continent] || CONTINENT_BASE_TARIFS.AF;
+      const regionCfg = obtenirConfigRegion(codeIso, window.localisationClient.region || document.getElementById("clientVille")?.value || "");
 
-      const douane = Number(p.fraisDouane ?? p.customsFee ?? 0) > 0
-        ? (Number(p.fraisDouane ?? p.customsFee) * totalArticles)
-        : Math.round((sousTotal * (LOGISTICS_CONFIG.customsDutyPercent / 100)) + (poidsFacturableKg * LOGISTICS_CONFIG.customsHandlingPerKg));
+      const multTransportTotal = Math.max(0.5, (zoneCfg.multTransport || 1) * (regionCfg.multTransport || 1));
+      const tauxDouaneEffectif = Math.min(
+        contCfg.maxTauxDouane || 0.35,
+        Math.max(0.02, (zoneCfg.tauxDouane ?? contCfg.tauxDouane) + (regionCfg.deltaDouane || 0))
+      );
+      const fixeDouaneKgEffectif = Math.max(0, regionCfg.fixeKg ?? zoneCfg.fixeDouaneKg ?? contCfg.fixeDouaneKg ?? 1000);
 
-      const total = sousTotal + transport + douane;
+      let transport = 0;
+      let douane = 0;
+      let douaneMeta = `${Math.round(tauxDouaneEffectif * 100)}%`;
+
+      if (isCj && window.dernierDevisCj && Number(window.dernierDevisCj.transportFcfa) > 0) {
+        transport = Math.max(0, Math.round(Number(window.dernierDevisCj.transportFcfa) * (regionCfg.multTransport || 1)));
+        if (window.dernierDevisCj.hasTaxesFromCj && Number(window.dernierDevisCj.douaneFcfa) > 0) {
+          douane = Math.max(0, Math.round(Number(window.dernierDevisCj.douaneFcfa)));
+          douaneMeta = "CJ";
+        } else {
+          douane = Math.max(0, Math.round((sousTotal * tauxDouaneEffectif) + (poidsFacturableKg * fixeDouaneKgEffectif)));
+        }
+      } else {
+        transport = Number(p.fraisTransport ?? p.shippingPrice ?? 0) > 0
+          ? Math.max(0, Math.round(Number(p.fraisTransport ?? p.shippingPrice) * totalArticles * multTransportTotal))
+          : Math.max(Math.round(LOGISTICS_CONFIG.minShippingFee * multTransportTotal), Math.round(poidsFacturableKg * LOGISTICS_CONFIG.ratePerKgAir * multTransportTotal));
+
+        douane = Number(p.fraisDouane ?? p.customsFee ?? 0) > 0
+          ? Math.max(0, Math.round(Number(p.fraisDouane ?? p.customsFee) * totalArticles * (1 + (regionCfg.deltaDouane || 0))))
+          : Math.max(0, Math.round((sousTotal * tauxDouaneEffectif) + (poidsFacturableKg * fixeDouaneKgEffectif)));
+      }
+
+      const total = Math.max(0, sousTotal + transport + douane);
       const prixAffiche = paliers.length > 0 ? prixUnitaire : (window.varianteSelectionnee?.prix || lignes[0]?.prix || 0);
 
       mettreAJourAffichageGrossiste(p, paliers, moq, regime, palierActif);
@@ -1421,12 +1975,18 @@
       document.getElementById('prixPromo').innerText = formatConvertedAmount(prixAffiche);
       document.getElementById('poidsTotalCalcul').innerText = `${Math.round(poidsNetGr).toLocaleString('fr-FR')} g (${poidsReelKg.toFixed(2)} kg)`;
       document.getElementById('detailTarifKg').innerText = `${poidsFacturableKg.toFixed(2)} kg`;
+      const badgePays = document.getElementById('detailPaysCalcul');
+      if (badgePays) badgePays.textContent = regionCfg.label ? `${codeIso}/${regionCfg.label}` : codeIso;
+      const douaneMetaEl = document.getElementById('detailDouaneMeta');
+      if (douaneMetaEl) douaneMetaEl.textContent = `(${douaneMeta})`;
       document.getElementById('sousTotalArticles').innerText = formatConvertedAmount(sousTotal);
       document.getElementById('fraisTransportCalcul').innerText = formatConvertedAmount(transport);
       document.getElementById('fraisDouaneCalcul').innerText = formatConvertedAmount(douane);
       document.getElementById('montantTotalCalcul').innerText = formatConvertedAmount(total);
 
-      return { unitaire: prixAffiche, sousTotal, transport, douane, total, poidsKg: poidsReelKg, poidsGr: poidsNetGr, articles: lignes, regime, economies, isCj, moq };
+      const snap = { unitaire: prixAffiche, sousTotal, transport, douane, total, poidsKg: poidsReelKg, poidsGr: poidsNetGr, articles: lignes, regime, economies, isCj, moq, codeIso, continent: zoneCfg.continent || 'AF', region: regionCfg.label || window.localisationClient.region || '' };
+      if (isCj && !skipCjSchedule) planifierDevisCjTempsReel();
+      return snap;
     };
 
     function viderPanier() {
@@ -1451,7 +2011,9 @@
       const couleurPrincipaleExacte = calculDetails.articles[0]?.couleurExacte || window.varianteSelectionnee?.couleurExacte || 'Standard';
 
       const payloadTransaction = {
-        client: clientData, parrain: window.parrainAffilie || p.parrain || "aucun",
+        client: clientData,
+        localisation: window.localisationClient,
+        parrain: window.parrainAffilie || p.parrain || "aucun",
         vendeurUid: p.vendeurUid || "system", vendeurNom: p.vendeurNom || "DAKPROÉLITE",
         variante: window.varianteSelectionnee ? window.varianteSelectionnee.nom : "Standard",
         couleurChoisie: couleurPrincipaleExacte, couleursToutesVariantes: couleursChoisies,
@@ -1459,6 +2021,8 @@
         modeAchat: calculDetails.regime || 'detail',
         economiesGros: calculDetails.economies || 0,
         sourceDropshipping: calculDetails.isCj ? 'cj' : 'direct',
+        cjTransporteur: window.dernierDevisCj?.logisticName || '',
+        cjDelai: window.dernierDevisCj?.logisticAging || '',
         moq: calculDetails.moq || 1,
         sousTotalArticles: calculDetails.sousTotal, fraisTransport: calculDetails.transport,
         fraisDouane: calculDetails.douane, poidsGr: calculDetails.poidsGr, poidsKg: calculDetails.poidsKg,
@@ -1482,7 +2046,7 @@
         }
         await set(push(ref(db, "messages_support")), {
           titre: "Nouvelle Commande Validée",
-          message: `Client: ${clientData.nom} (${clientData.tel}) - Produit: ${getTranslatedField(p, 'nom')} - Mode: ${calculDetails.regime} - Couleur(s): ${couleursChoisies} - Total: ${totalMontant} FCFA`,
+          message: `Client: ${clientData.nom} (${clientData.tel}) - Zone: ${clientData.pays}/${clientData.ville} - Produit: ${getTranslatedField(p, 'nom')} - Mode: ${calculDetails.regime} - Couleur(s): ${couleursChoisies} - Total: ${totalMontant} FCFA`,
           client: clientData, couleurChoisie: couleurPrincipaleExacte, transactionId: txKey, timestamp, type: "nouvelle_commande"
         });
         afficherToast(tr('paymentConfirmedTitle'));
@@ -1884,7 +2448,10 @@
 
       mettreAJourDetailsVariante(v);
       rafraichirStyleCartesVariantes();
-      if (recalculer) calculerTotal();
+      if (recalculer) {
+        calculerTotal();
+        planifierDevisCjTempsReel();
+      }
     }
 
     function afficherDonneesProduit(p, preserveSelection = false) {
@@ -1932,6 +2499,7 @@
 
       rendreListeVariantesPaginee();
       mettreAJourDetailsVariante(window.varianteSelectionnee);
+      window.dernierDevisCj = null;
       calculerTotal();
 
       const img = document.getElementById('produitImage');
@@ -2020,7 +2588,7 @@
       if (typeof FedaPay === 'undefined') { afficherToast("FedaPay"); return; }
 
       const p = window.produitCourant || {};
-      const calculDetails = calculerTotal();
+      const calculDetails = calculerTotal(true);
       const totalMontant = Math.max(100, Math.round(calculDetails.total > 0 ? calculDetails.total : 2000));
       const couleursResume = calculDetails.articles.map(a => a.couleurExacte).join(', ');
       const splitNom = client.nom.split(/\s+/);
@@ -2159,6 +2727,8 @@
     function initialiserPage() {
       appliquerTraductionPage(currentLang, false);
       verifierLogoApp();
+      synchroniserSelectRegions("BJ", "");
+      window.detecterLocalisationClient(false);
       chargerProduitDynamique();
       chargerAnnonceFooter();
     }
